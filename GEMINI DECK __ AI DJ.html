@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GEMINI DECK // AI DJ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            chassis: '#07080C',
+            amberLed: '#F59E0B',
+            cyanLed: '#38BDF8',
+            emeraldLed: '#10B981',
+            violetLed: '#A855F7',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #07080C;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 80% 25%, rgba(168, 85, 247, 0.09) 0%, transparent 44%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 46%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Translucent Frosted Glass Chassis */
+    .glass-panel {
+      background: rgba(16, 19, 28, 0.64);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        0 20px 44px -16px rgba(0, 0, 0, 0.88);
+    }
+
+    .glass-sheet {
+      background: rgba(12, 15, 23, 0.92);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 -16px 48px rgba(0, 0, 0, 0.92);
+    }
+
+    /* ===================================================================== */
+    /* REACTIVE 48-DIODE LED STRIP + UNDERGLOW BEHIND VINYL                  */
+    /* ===================================================================== */
+    .turntable-stage {
+      position: relative;
+      width: clamp(248px, 68vw, 286px);
+      height: clamp(248px, 68vw, 286px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Diffused Radial Ambient Underglow Behind Vinyl */
+    .led-underglow {
+      position: absolute;
+      inset: -14px;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from 0deg,
+        rgba(245, 158, 11, 0.25),
+        rgba(56, 189, 248, 0.25),
+        rgba(168, 85, 247, 0.25),
+        rgba(16, 185, 129, 0.25),
+        rgba(245, 158, 11, 0.25)
+      );
+      filter: blur(28px);
+      opacity: 0.22;
+      transition: opacity 0.4s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .turntable-stage.is-active .led-underglow {
+      opacity: 0.88;
+      animation: ledGlowSpin 5s linear infinite;
+    }
+
+    .turntable-stage.is-speaking .led-underglow {
+      opacity: 0.95;
+      background: conic-gradient(
+        from 0deg,
+        rgba(56, 189, 248, 0.85),
+        rgba(168, 85, 247, 0.85),
+        rgba(16, 185, 129, 0.85),
+        rgba(56, 189, 248, 0.85)
+      );
+      animation: ledGlowSpin 2.4s linear infinite;
+    }
+
+    @keyframes ledGlowSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.05); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    /* 48-Diode Circular LED Strip Ring */
+    .led-strip-ring {
+      position: absolute;
+      inset: -5px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .led-diode {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2.5px;
+      margin-left: -2.5px;
+      border-radius: 9999px;
+      background-color: rgba(245, 158, 11, 0.28);
+      box-shadow: 0 0 3px rgba(245, 158, 11, 0.2);
+      transition: background-color 0.12s linear, box-shadow 0.12s linear, transform 0.12s linear;
+    }
+
+    /* ===================================================================== */
+    /* VINYL PLATTER & TONEARM                                               */
+    /* ===================================================================== */
+    .platter-housing {
+      position: relative;
+      width: calc(100% - 14px);
+      height: calc(100% - 14px);
+      border-radius: 9999px;
+      background: radial-gradient(circle at 32% 32%, #232836, #0B0D13 74%);
+      padding: 9px;
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.9),
+        inset 0 1px 2px rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      user-select: none;
+      touch-action: none;
+      z-index: 5;
+    }
+
+    .vinyl-disc {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background:
+        repeating-radial-gradient(
+          circle at center,
+          #0A0C10 0px,
+          #0A0C10 2px,
+          #161A23 3px,
+          #090B0F 4px
+        );
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.06);
+      cursor: grab;
+      will-change: transform;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vinyl-disc:active {
+      cursor: grabbing;
+    }
+
+    .vinyl-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from 40deg,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.10) 26deg,
+        transparent 58deg,
+        transparent 180deg,
+        rgba(56, 189, 248, 0.10) 208deg,
+        transparent 244deg
+      );
+      pointer-events: none;
+    }
+
+    .record-label {
+      position: relative;
+      width: 41%;
+      height: 41%;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 2.5px solid #181C26;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 0 12px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .record-label::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background:
+        radial-gradient(circle at center, rgba(0, 0, 0, 0.45) 0%, transparent 24%, transparent 86%, rgba(0, 0, 0, 0.5) 100%),
+        conic-gradient(from 30deg, transparent 0deg, rgba(255, 255, 255, 0.14) 35deg, transparent 70deg);
+      pointer-events: none;
+    }
+
+    .spindle-hole {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #E5E7EB, #6B7280 65%, #111827);
+      border: 2px solid #08090D;
+      z-index: 6;
+    }
+
+    /* Pivoting S-Curved Metallic Tonearm */
+    .tonearm-pivot {
+      position: absolute;
+      top: -4px;
+      right: -8px;
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #374151, #111827 75%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.85);
+      z-index: 15;
+      pointer-events: none;
+      transform-origin: 24px 24px;
+      transform: rotate(-27deg);
+      transition: transform 0.6s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+
+    .tonearm-pivot.is-engaged {
+      transform: rotate(2deg);
+    }
+
+    .tonearm-pivot.is-scratching {
+      transition: transform 0.08s ease-out;
+      transform: rotate(6deg);
+    }
+
+    /* ===================================================================== */
+    /* VOICE MIC PULSE & AUDIO BARS                                          */
+    /* ===================================================================== */
+    @keyframes micPulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+
+    .mic-listening-ring {
+      animation: micPulseRing 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes voiceBar {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
+    }
+
+    .voice-bar {
+      transform-origin: center;
+      animation: voiceBar 0.65s ease-in-out infinite;
+    }
+
+    .voice-idle .voice-bar {
+      animation: none;
+      transform: scaleY(0.28);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].vibe-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.45), rgba(56, 189, 248, 0.45));
+      outline: none;
+    }
+
+    input[type="range"].vibe-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #F3F4F6;
+      border: 2px solid #07080C;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      cursor: pointer;
+    }
+
+    input[type="range"].vibe-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #F3F4F6;
+      border: 2px solid #07080C;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      cursor: pointer;
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyanLed/30 selection:text-white pb-6">
+
+  <!-- Minimal Toast Stack -->
+  <div id="toastStack" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-xs px-4"></div>
+
+  <!-- ======================================================================= -->
+  <!-- 1. TOP HEADER BAR (ZERO OVERLAP, SINGLE ROW, 2 RIGHT CONTROLS ONLY)     -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-white/[0.07] pl-12 sm:pl-6 pr-3.5 sm:pr-6 py-2.5">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <!-- Left: Minimalist Vector Turntable Emblem + Wordmark -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyanLed/20 to-violetLed/20 border border-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="2.5" />
+            <path d="M18.5 5.5L15 9" />
+          </svg>
+        </div>
+        <span class="text-xs sm:text-sm font-extrabold tracking-[0.14em] text-white truncate">GEMINI DECK</span>
+      </div>
+
+      <!-- Right: Only 2 Compact Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- (a) Spotify Status Pill -> Opens Device / Connection Quick Sheet -->
+        <button id="statusPillBtn" onclick="openSheet('deviceSheet')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-white/[0.08] border border-white/10 font-mono text-[10px] font-bold tracking-wider text-red-400 transition">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-red-500"></span>
+          <span id="statusLabel">OFFLINE</span>
+        </button>
+
+        <!-- (b) Single Crisp Sliders/Gear Icon -> Opens Full Settings & Vault Sheet -->
+        <button onclick="openSheet('settingsSheet')" aria-label="Settings" class="relative w-9 h-9 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-slate-200 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span id="vaultBadgeDot" class="absolute top-0 right-0 w-2 h-2 rounded-full bg-amberLed"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN CONSOLE: TALK-FIRST AI DJ + REACTIVE LED VINYL DECK                -->
+  <!-- ======================================================================= -->
+  <main class="max-w-2xl mx-auto px-3.5 sm:px-6 pt-3.5 space-y-3.5">
+
+    <!-- ===================================================================== -->
+    <!-- HERO CENTERPIECE 1: TALK TO AI DJ (PRIMARY VOICE & PROMPT CONSOLE)    -->
+    <!-- ===================================================================== -->
+    <section class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
+      <!-- Top Row: Live DJ Voice Subtitle Ticker + Voice Selector + Replay -->
+      <div class="flex items-center justify-between gap-2 bg-black/45 border border-white/[0.07] rounded-2xl px-3 py-2">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <!-- Animated Voice Waveform Bars -->
+          <div id="djVoiceWave" class="voice-idle flex items-center gap-[2.5px] h-4 shrink-0">
+            <span class="voice-bar w-[2.5px] h-3.5 bg-cyanLed rounded-full" style="animation-delay:0.05s"></span>
+            <span class="voice-bar w-[2.5px] h-4 bg-violetLed rounded-full" style="animation-delay:0.20s"></span>
+            <span class="voice-bar w-[2.5px] h-3 bg-emeraldLed rounded-full" style="animation-delay:0.35s"></span>
+            <span class="voice-bar w-[2.5px] h-4 bg-cyanLed rounded-full" style="animation-delay:0.15s"></span>
+          </div>
+          <p id="djCaptionTicker" class="text-xs text-slate-300 truncate">Tap the mic or tell your AI DJ what to spin next.</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Compact Voice Selector -->
+          <select id="voiceSelectorQuick" onchange="syncVoiceSelectors(this.value)" aria-label="DJ Voice" class="bg-[#0D1018] border border-white/10 rounded-lg px-2 py-1 font-mono text-[10px] font-bold text-cyanLed focus:outline-none cursor-pointer">
+            <option value="Charon">Charon</option>
+            <option value="Fenrir">Fenrir</option>
+            <option value="Puck">Puck</option>
+            <option value="Kore">Kore</option>
+            <option value="Aoede">Aoede</option>
+          </select>
+
+          <!-- Replay Last DJ Intro Button -->
+          <button id="replayVoiceBtn" onclick="replayLastDjSpeech()" title="Replay DJ Voice Intro" class="w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Centerpiece Voice Mic + Direct Text Prompt Row -->
+      <form onsubmit="handleCommandSubmit(event)" class="flex items-center gap-2.5">
+        <!-- Central Glowing Voice Mic Trigger -->
+        <div class="relative shrink-0">
+          <span id="micPulseHalo" class="hidden absolute inset-0 rounded-2xl bg-cyanLed/40 mic-listening-ring pointer-events-none"></span>
+          <button
+            id="micToggleBtn"
+            type="button"
+            onclick="toggleVoiceRecognition()"
+            aria-label="Speak to AI DJ"
+            class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-cyanLed to-violetLed text-chassis flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.35)] hover:brightness-110 active:scale-95 transition"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Dark Prompt Input + Send Arrow -->
+        <div class="flex-1 flex items-center gap-2 bg-[#0D1018] border border-white/10 focus-within:border-cyanLed/60 rounded-2xl px-3.5 py-1.5 transition">
+          <input
+            id="djCommandInput"
+            type="text"
+            placeholder="Ask DJ for a song, mood, or mix..."
+            class="w-full bg-transparent text-sm text-[#F3F4F6] placeholder-slate-500 focus:outline-none py-2"
+            required
+          />
+          <button
+            id="sendPromptBtn"
+            type="submit"
+            aria-label="Send to AI DJ"
+            class="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-cyanLed text-white hover:text-chassis flex items-center justify-center shrink-0 disabled:opacity-40 transition"
+          >
+            <svg id="sendIconSvg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <!-- Dismissible Inline Error Banner -->
+      <div id="errorBanner" class="hidden px-3 py-2 rounded-xl bg-red-950/75 border border-red-500/40 flex items-center justify-between gap-2 text-xs text-red-200">
+        <span id="errorBannerText" class="truncate"></span>
+        <button onclick="hideErrorBanner()" aria-label="Dismiss error" class="p-1 text-red-300 hover:text-white shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 4 Sleek Quick-Trigger Pills (Pure Vector SVG Icons) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button onclick="triggerQuickVibe('rotation')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-amberLed/15 border border-white/[0.08] hover:border-amberLed/45 text-xs font-semibold text-slate-200 hover:text-amberLed transition">
+          <svg class="w-3.5 h-3.5 text-amberLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span>My Rotation</span>
+        </button>
+
+        <button onclick="triggerQuickVibe('afterhours')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-violetLed/15 border border-white/[0.08] hover:border-violetLed/45 text-xs font-semibold text-slate-200 hover:text-violetLed transition">
+          <svg class="w-3.5 h-3.5 text-violetLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <span>Afterhours</span>
+        </button>
+
+        <button onclick="triggerQuickVibe('focus')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-cyanLed/15 border border-white/[0.08] hover:border-cyanLed/45 text-xs font-semibold text-slate-200 hover:text-cyanLed transition">
+          <svg class="w-3.5 h-3.5 text-cyanLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h3l2-7 4 14 4-10 2 3h5" />
+          </svg>
+          <span>Deep Focus</span>
+        </button>
+
+        <button onclick="triggerQuickVibe('cratedig')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-emeraldLed/15 border border-white/[0.08] hover:border-emeraldLed/45 text-xs font-semibold text-slate-200 hover:text-emeraldLed transition">
+          <svg class="w-3.5 h-3.5 text-emeraldLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+          </svg>
+          <span>Crate Dig</span>
+        </button>
+      </div>
+
+      <!-- Subtle Vibe Mix Slider (Familiar <-> Discovery) -->
+      <div class="pt-1 flex items-center gap-3">
+        <span class="font-mono text-[10px] font-bold tracking-wider text-amberLed shrink-0">FAMILIAR</span>
+        <input id="vibeMixSlider" type="range" min="0" max="100" value="50" oninput="updateVibeLabel(this.value)" class="vibe-slider flex-1" />
+        <span id="vibeMixValue" class="font-mono text-[10px] font-bold tracking-wider text-cyanLed shrink-0">50/50</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- HERO CENTERPIECE 2: VINYL TURNTABLE + REACTIVE 48-DIODE LED STRIP     -->
+    <!-- ===================================================================== -->
+    <section class="glass-panel rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+      <!-- Top Corner Utility Controls (LED Strip Mode + Scratch FX Audio Toggle) -->
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-1.5">
+          <!-- Cycle LED Strip Mode Button (Default: ARTWORK) -->
+          <button onclick="cycleLedMode()" title="Cycle LED Strip Mode" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 font-mono text-[10px] font-bold text-slate-300 transition">
+            <svg class="w-3.5 h-3.5 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+            <span id="ledModeLabel">ARTWORK</span>
+          </button>
+
+          <!-- Scratch FX Mute Toggle -->
+          <button id="scratchFxBtn" onclick="toggleScratchFx()" title="Toggle Vinyl Scratch FX" class="w-8 h-8 rounded-xl bg-cyanLed/15 border border-cyanLed/35 text-cyanLed flex items-center justify-center transition">
+            <svg id="scratchFxSvg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Subtle Platter Telemetry -->
+        <span id="platterStatusTag" class="font-mono text-[10px] font-bold tracking-wider text-slate-400 px-2.5 py-1 rounded-xl bg-black/40 border border-white/[0.06]">STANDBY</span>
+      </div>
+
+      <!-- Centerpiece Vinyl Platter + 48-Diode LED Strip + Tonearm -->
+      <div class="flex items-center justify-center py-2">
+        <div id="turntableStage" class="turntable-stage">
+          <!-- Diffused Radial Underglow Behind Vinyl -->
+          <div id="ledUnderglow" class="led-underglow"></div>
+
+          <!-- 48-Diode Circular LED Strip Ring -->
+          <div id="ledStripRing" class="led-strip-ring"></div>
+
+          <!-- Grooved Platter Housing -->
+          <div id="platterHousing" class="platter-housing">
+            <div id="vinylDisc" class="vinyl-disc">
+              <div class="vinyl-sheen"></div>
+              <div class="record-label">
+                <img
+                  id="vinylLabelArt"
+                  crossOrigin="anonymous"
+                  alt="Track Artwork"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+              <div class="spindle-hole"></div>
+            </div>
+          </div>
+
+          <!-- Pivoting Metallic S-Curved Tonearm -->
+          <div id="tonearmPivot" class="tonearm-pivot">
+            <svg viewBox="0 0 80 220" class="w-20 h-48 -ml-3.5 -mt-1 overflow-visible drop-shadow-[0_8px_10px_rgba(0,0,0,0.85)]">
+              <rect x="17" y="2" width="14" height="13" rx="3" fill="#4B5563" stroke="#9CA3AF" stroke-width="1" />
+              <circle cx="24" cy="24" r="10" fill="#1F2937" stroke="#D1D5DB" stroke-width="1.5" />
+              <path d="M24 34 L24 114 Q24 136 13 156 L8 172" fill="none" stroke="url(#armChrome)" stroke-width="4" stroke-linecap="round" />
+              <g transform="translate(2, 168) rotate(22)">
+                <rect x="0" y="0" width="11" height="20" rx="2.5" fill="#111827" stroke="#9CA3AF" stroke-width="1" />
+                <circle cx="5.5" cy="16" r="2" fill="#38BDF8" />
+              </g>
+              <defs>
+                <linearGradient id="armChrome" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#9CA3AF" />
+                  <stop offset="50%" stop-color="#F9FAFB" />
+                  <stop offset="100%" stop-color="#6B7280" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Track Metadata + Thin Progress Scrub Bar -->
+      <div class="mt-2 space-y-2">
+        <div class="text-center px-2">
+          <h1 id="npTitle" class="text-sm sm:text-base font-bold text-white truncate">READY TO SPIN</h1>
+          <p id="npArtist" class="text-xs text-slate-400 truncate">Speak to AI DJ or tap a vibe above</p>
+        </div>
+
+        <div>
+          <div id="scrubTrack" onclick="handleScrubClick(event)" class="w-full h-1.5 bg-white/[0.08] rounded-full overflow-hidden cursor-pointer">
+            <div id="npProgressBar" class="h-full bg-gradient-to-r from-amberLed via-cyanLed to-violetLed rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between font-mono text-[10px] text-slate-400 mt-1">
+            <span id="npElapsed">0:00</span>
+            <span id="npDuration">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Transport Strip (Pure Vector SVG Icons) -->
+      <div class="mt-2.5 pt-2.5 border-t border-white/[0.07] flex items-center justify-center gap-3.5 sm:gap-5">
+        <!-- Shuffle -->
+        <button id="shuffleBtn" onclick="toggleShuffle()" aria-label="Shuffle" class="w-10 h-10 rounded-2xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-400 flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" y1="20" x2="21" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" y1="15" x2="21" y2="21" />
+            <line x1="4" y1="4" x2="9" y2="9" />
+          </svg>
+        </button>
+
+        <!-- Previous -->
+        <button onclick="controlPlayback('previous')" aria-label="Previous Track" class="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="19 20 9 12 19 4 19 20" />
+            <line x1="5" y1="19" x2="5" y2="5" />
+          </svg>
+        </button>
+
+        <!-- Glowing Primary Play / Pause Button -->
+        <button id="playPauseBtn" onclick="togglePlayPause()" aria-label="Play or Pause" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyanLed to-emeraldLed text-chassis flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.4)] hover:brightness-110 active:scale-95 transition">
+          <svg id="playSvg" class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <svg id="pauseSvg" class="w-6 h-6 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <!-- Next -->
+        <button onclick="controlPlayback('next')" aria-label="Next Track" class="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4" />
+            <line x1="19" y1="5" x2="19" y2="19" />
+          </svg>
+        </button>
+
+        <!-- Setlist / Queue Drawer Trigger -->
+        <button onclick="openSheet('queueSheet')" aria-label="Open Setlist Queue" class="relative w-10 h-10 rounded-2xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
+          </svg>
+          <span id="queueCountBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-cyanLed text-chassis font-mono text-[9px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM SHEET 1: SPOTIFY DEVICE & CONNECTION QUICK SHEET                 -->
+  <!-- ======================================================================= -->
+  <div id="deviceSheet" onclick="if(event.target===this) closeSheet('deviceSheet')" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-sheet rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-emeraldLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+            <line x1="12" y1="18" x2="12.01" y2="18" />
+          </svg>
+          <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-white">SPOTIFY CONNECT & MODE</h2>
+        </div>
+        <button onclick="closeSheet('deviceSheet')" aria-label="Close" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Active Spotify Device Picker + Scan Button -->
+      <div class="space-y-1.5">
+        <label class="block font-mono text-[10px] font-bold text-slate-400">PLAYBACK DEVICE</label>
+        <div class="flex items-center gap-2">
+          <select id="deviceSelect" class="flex-1 rounded-xl bg-[#0D1018] border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none">
+            <option value="">No Active Device</option>
+          </select>
+          <button onclick="refreshDevices()" title="Scan Devices" class="px-3.5 py-2.5 rounded-xl bg-emeraldLed/15 hover:bg-emeraldLed/25 border border-emeraldLed/35 text-emeraldLed font-mono text-xs font-bold flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            <span>SCAN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Demo Simulation Toggle Row -->
+      <div class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <div>
+          <p class="text-xs font-bold text-white">Demo Simulation Mode</p>
+          <p class="text-[11px] text-slate-400">Test DJ voice, LED strip, and set curation offline</p>
+        </div>
+        <button id="demoSwitchBtn" onclick="toggleDemoMode()" class="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/15 font-mono text-[11px] font-bold text-slate-300 transition">
+          OFF
+        </button>
+      </div>
+
+      <!-- Quick Connect / Open Vault Actions -->
+      <div class="flex items-center gap-2 pt-1">
+        <button onclick="closeSheet('deviceSheet'); openSheet('settingsSheet')" class="flex-1 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 font-mono text-xs font-bold text-slate-200 transition">
+          API VAULT
+        </button>
+        <button onclick="startSpotifyPKCE()" class="flex-1 py-2.5 rounded-xl bg-emeraldLed text-chassis font-mono text-xs font-extrabold shadow-lg shadow-emeraldLed/20 transition">
+          CONNECT SPOTIFY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM SHEET 2: SETLIST / QUEUE DRAWER                                  -->
+  <!-- ======================================================================= -->
+  <div id="queueSheet" onclick="if(event.target===this) closeSheet('queueSheet')" class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-sheet rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-5 flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-cyanLed shrink-0"></span>
+          <h2 id="setlistTitle" class="font-mono text-xs font-bold uppercase tracking-wider text-white truncate">CURATED SETLIST</h2>
+        </div>
+        <button onclick="closeSheet('queueSheet')" aria-label="Close" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Full DJ Intro Script Transcript -->
+      <p id="djFullTranscript" class="mt-3 text-xs text-slate-300 leading-relaxed p-3 rounded-2xl bg-black/45 border border-white/[0.07] hidden"></p>
+
+      <!-- Track List -->
+      <div id="setlistTracks" class="mt-3 flex-1 overflow-y-auto custom-scroll space-y-2 pr-1 min-h-[160px]">
+        <div class="text-center py-10 text-xs text-slate-500">No active set yet. Ask your AI DJ to build a mix.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM SHEET 3: FULL SETTINGS, API VAULT, TRACE & PYTHON RUNNER         -->
+  <!-- ======================================================================= -->
+  <div id="settingsSheet" onclick="if(event.target===this) closeSheet('settingsSheet')" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-sheet rounded-t-3xl sm:rounded-3xl w-full max-w-xl p-5 flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-white">SETTINGS & API VAULT</h2>
+        </div>
+        <button onclick="closeSheet('settingsSheet')" aria-label="Close" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer Tabs: Vault | Trace | Python API -->
+      <div class="grid grid-cols-3 gap-1.5 bg-black/50 p-1 rounded-2xl border border-white/[0.07] mt-3">
+        <button id="tabBtnVault" onclick="switchSettingsTab('vault')" class="py-1.5 rounded-xl bg-white/10 font-mono text-[11px] font-bold text-white transition">VAULT</button>
+        <button id="tabBtnTrace" onclick="switchSettingsTab('trace')" class="py-1.5 rounded-xl font-mono text-[11px] font-bold text-slate-400 hover:text-white transition">TRACE</button>
+        <button id="tabBtnPython" onclick="switchSettingsTab('python')" class="py-1.5 rounded-xl font-mono text-[11px] font-bold text-slate-400 hover:text-white transition">PYTHON API</button>
+      </div>
+
+      <!-- TAB 1: API VAULT & MODEL / VOICE CONFIG -->
+      <div id="tabPanelVault" class="mt-3.5 overflow-y-auto custom-scroll space-y-3 pr-1">
+        <!-- Redirect URI Box -->
+        <div class="p-3 rounded-2xl bg-black/50 border border-white/[0.08] space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] text-slate-400">SPOTIFY REDIRECT URI</span>
+            <button onclick="copyRedirectUri()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyanLed/15 text-cyanLed font-mono text-[10px] font-bold">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>COPY</span>
+            </button>
+          </div>
+          <code id="redirectUriDisplay" class="block font-mono text-[11px] text-emeraldLed break-all"></code>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-mono text-[10px] text-slate-400 mb-1">SPOTIFY CLIENT ID</label>
+            <input id="inputClientId" type="text" placeholder="Client ID" class="w-full rounded-xl bg-[#0D1018] border border-white/10 px-3 py-2 text-xs font-mono text-white focus:border-cyanLed focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] text-slate-400 mb-1">GEMINI API KEY</label>
+            <input id="inputGeminiKey" type="password" placeholder="AIzaSy..." class="w-full rounded-xl bg-[#0D1018] border border-white/10 px-3 py-2 text-xs font-mono text-white focus:border-cyanLed focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-mono text-[10px] text-slate-400">GEMINI CURATION MODEL</label>
+              <span id="activeModelBadge" class="px-1.5 py-0.5 rounded bg-emeraldLed/15 border border-emeraldLed/30 font-mono text-[9px] font-bold text-emeraldLed">ACTIVE: gemini-3.5-flash-lite</span>
+            </div>
+            <select id="modelSelector" onchange="handleModelChange(this.value)" class="w-full rounded-xl bg-[#0D1018] border border-white/10 px-3 py-2 text-xs font-mono text-cyanLed focus:outline-none">
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+              <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+            </select>
+          </div>
+          <div>
+    const LED_MODES = ['ARTWORK', 'SPECTRUM', 'OFF'];
+    let ledModeIndex = 0;
+    let ledDiodes = [];
+    let ledPhase = 0;
+    let artworkPalette = [
+      { r: 56, g: 189, b: 248 },
+      { r: 168, g: 85, b: 247 },
+      { r: 16, g: 185, b: 129 }
+    ];
+
+    let isPlaying = false;
+    let isDjSpeaking = false;
+    let isShuffle = false;
+    let demoMode = false;
+    let fxEnabled = true;
+
+    // Vinyl Physics & Scratch State
+    let platterAngle = 0;
+    let isScratching = false;
+    let lastPointerAngle = 0;
+    let cumulativeScratchDeg = 0;
+    let currentProgressMs = 0;
+    let currentDurationMs = 210000;
+    let lastFrameTime = performance.now();
+    let audioCtx = null;
+
+    // Voice Recognition & TTS Audio State
+    let recognition = null;
+    let isListening = false;
+    let lastDjSpeechScript = '';
+    let activeDjAudioEl = null;
+
+    let resolvedTracksMap = {};
+
+    function createArtSvgDataUrl(title, c1, c2, c3) {
+      const safe = String(title).replace(/[<>&'"]/g, '').slice(0, 14).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><radialGradient id="g" cx="30%" cy="25%" r="85%"><stop offset="0%" stop-color="${c1}"/><stop offset="55%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/></radialGradient></defs><rect width="240" height="240" fill="url(#g)"/><circle cx="120" cy="120" r="88" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/><circle cx="120" cy="120" r="56" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/><text x="120" y="64" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="14" letter-spacing="2">${safe}</text><text x="120" y="186" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="monospace" font-size="10" letter-spacing="3">33 RPM</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    const DEFAULT_VINYL_ART = createArtSvgDataUrl('GEMINI DECK', '#0284C7', '#6D28D9', '#0F172A');
+
+    const DEMO_POOL = [
+      { uri: 'spotify:track:7MXVkk9YMctZqd1Srtv4MB', name: 'Starboy', artist: 'The Weeknd, Daft Punk', duration: 230000, cover: createArtSvgDataUrl('STARBOY', '#EF4444', '#7C3AED', '#090D16'), palette: [{ r: 239, g: 68, b: 68 }, { r: 124, g: 58, b: 237 }, { r: 56, g: 189, b: 248 }] },
+      { uri: 'spotify:track:0VjIjW4GlUZAMYd2vXMi3b', name: 'Blinding Lights', artist: 'The Weeknd', duration: 200000, cover: createArtSvgDataUrl('AFTER HOURS', '#F59E0B', '#DC2626', '#18090C'), palette: [{ r: 245, g: 158, b: 11 }, { r: 220, g: 38, b: 38 }, { r: 251, g: 191, b: 36 }] },
+      { uri: 'spotify:track:2Ch7EFSh7r2821r746674H', name: 'No Idea', artist: 'Don Toliver', duration: 154000, cover: createArtSvgDataUrl('NO IDEA', '#10B981', '#0284C7', '#061B1E'), palette: [{ r: 16, g: 185, b: 129 }, { r: 2, g: 132, b: 199 }, { r: 52, g: 211, b: 153 }] },
+      { uri: 'spotify:track:4cOdK2wGLETKBW3PvgPWqT', name: 'Nights', artist: 'Frank Ocean', duration: 307000, cover: createArtSvgDataUrl('BLONDE', '#38BDF8', '#A855F7', '#0B1120'), palette: [{ r: 56, g: 189, b: 248 }, { r: 168, g: 85, b: 247 }, { r: 129, g: 140, b: 248 }] },
+      { uri: 'spotify:track:5QO79kh1waicV47BqGRL3g', name: 'Save Your Tears', artist: 'The Weeknd', duration: 215000, cover: createArtSvgDataUrl('TEARS', '#EC4899', '#8B5CF6', '#140A1E'), palette: [{ r: 236, g: 72, b: 153 }, { r: 139, g: 92, b: 246 }, { r: 244, g: 114, b: 182 }] },
+      { uri: 'spotify:track:2LBqCSwhJGcFQeTHMVGwy3', name: 'Die For You', artist: 'The Weeknd', duration: 260000, cover: createArtSvgDataUrl('STARLIGHT', '#06B6D4', '#3B82F6', '#081226'), palette: [{ r: 6, g: 182, b: 212 }, { r: 59, g: 130, b: 246 }, { r: 99, g: 102, b: 241 }] },
+      { uri: 'spotify:track:3KkXRkHbMCARz0aVfEt68P', name: 'Sunflower', artist: 'Post Malone, Swae Lee', duration: 158000, cover: createArtSvgDataUrl('SUNFLOWER', '#FACC15', '#F97316', '#1C1107'), palette: [{ r: 250, g: 204, b: 21 }, { r: 249, g: 115, b: 22 }, { r: 16, g: 185, b: 129 }] }
+    ];
+
+    function getRedirectUri() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    // =========================================================================
+    // ALBUM ARTWORK COLOR EXTRACTION + 48-DIODE REACTIVE LED STRIP ENGINE
+    // =========================================================================
+    function buildHashPalette(seedText) {
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const h1 = Math.abs(hash) % 360;
+      const h2 = (h1 + 48) % 360;
+      const h3 = (h1 + 145) % 360;
+      return [hslToRgb(h1, 0.88, 0.56), hslToRgb(h2, 0.85, 0.54), hslToRgb(h3, 0.82, 0.52)];
+    }
+
+    function hslToRgb(h, s, l) {
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return {
+        r: Math.round((r + m) * 255),
+        g: Math.round((g + m) * 255),
+        b: Math.round((b + m) * 255)
+      };
+    }
+
+    function boostVibrancy(r, g, b) {
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      if (max < 40) return { r: 56, g: 189, b: 248 };
+      const scale = 245 / Math.max(max, 1);
+      let nr = Math.min(255, Math.round(r * scale));
+      let ng = Math.min(255, Math.round(g * scale));
+      let nb = Math.min(255, Math.round(b * scale));
+      if (max - min < 30) {
+        nr = Math.min(255, nr + 25);
+        nb = Math.min(255, nb + 40);
+      }
+      return { r: nr, g: ng, b: nb };
+    }
+
+    function extractColorsFromArtwork(imgEl, seedTitle, explicitPalette = null) {
+      if (explicitPalette && explicitPalette.length >= 2) {
+        artworkPalette = explicitPalette;
+        updateStageGlowClasses();
+        return;
+      }
+      try {
+        const canvas = document.createElement('canvas');
+        const size = 24;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(imgEl, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+
+        const buckets = {};
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 128) continue;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum < 22 || lum > 240) continue;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          const key = `${r >> 5},${g >> 5},${b >> 5}`;
+          if (!buckets[key]) buckets[key] = { r: 0, g: 0, b: 0, weight: 0 };
+          const w = 1 + sat / 32;
+          buckets[key].r += r * w;
+          buckets[key].g += g * w;
+          buckets[key].b += b * w;
+          buckets[key].weight += w;
+        }
+
+        const sorted = Object.values(buckets).sort((a, b) => b.weight - a.weight);
+        if (sorted.length >= 2) {
+          artworkPalette = sorted.slice(0, 3).map(bk =>
+            boostVibrancy(bk.r / bk.weight, bk.g / bk.weight, bk.b / bk.weight)
+          );
+          while (artworkPalette.length < 3) artworkPalette.push(artworkPalette[0]);
+          updateStageGlowClasses();
+          return;
+        }
+      } catch (_) {}
+
+      artworkPalette = buildHashPalette(seedTitle || 'GEMINI DECK');
+      updateStageGlowClasses();
+    }
+
+    function initLedStrip() {
+      const ring = document.getElementById('ledStripRing');
+      ring.innerHTML = '';
+      ledDiodes = [];
+      const count = 48;
+
+      for (let i = 0; i < count; i++) {
+        const diode = document.createElement('span');
+        diode.className = 'led-diode';
+        const angleDeg = (360 / count) * i;
+        diode.dataset.angle = angleDeg;
+        ring.appendChild(diode);
+        ledDiodes.push(diode);
+      }
+      positionLedDiodes();
+      window.addEventListener('resize', positionLedDiodes);
+    }
+
+    function positionLedDiodes() {
+      const ring = document.getElementById('ledStripRing');
+      if (!ring) return;
+      const radius = ring.offsetWidth / 2;
+      ledDiodes.forEach(d => {
+        const angle = parseFloat(d.dataset.angle);
+        d.style.transform = `rotate(${angle}deg) translate(${radius}px) rotate(-${angle}deg)`;
+      });
+    }
+
+    function cycleLedMode() {
+      ledModeIndex = (ledModeIndex + 1) % LED_MODES.length;
+      const mode = LED_MODES[ledModeIndex];
+      localStorage.setItem(KEYS.LED_MODE, mode);
+      document.getElementById('ledModeLabel').textContent = mode;
+      updateStageGlowClasses();
+      showToast(`LED STRIP: ${mode}`);
+    }
+
+    function updateStageGlowClasses() {
+      const stage = document.getElementById('turntableStage');
+      const underglow = document.getElementById('ledUnderglow');
+      const mode = LED_MODES[ledModeIndex];
+
+      if (mode === 'OFF') {
+        stage.classList.remove('is-active', 'is-speaking');
+        underglow.style.opacity = '0';
+        return;
+      }
+
+      underglow.style.opacity = '';
+      stage.classList.toggle('is-speaking', isDjSpeaking);
+      stage.classList.toggle('is-active', isPlaying && !isDjSpeaking);
+
+      if (mode === 'ARTWORK' && !isDjSpeaking) {
+        const c0 = artworkPalette[0];
+        const c1 = artworkPalette[1] || c0;
+        const c2 = artworkPalette[2] || c0;
+        underglow.style.background = `conic-gradient(from 0deg, rgba(${c0.r},${c0.g},${c0.b},0.85), rgba(${c1.r},${c1.g},${c1.b},0.85), rgba(${c2.r},${c2.g},${c2.b},0.85), rgba(${c0.r},${c0.g},${c0.b},0.85))`;
+      } else {
+        underglow.style.background = '';
+      }
+    }
+
+    function renderLedStripFrame(dt) {
+      const mode = LED_MODES[ledModeIndex];
+      const count = ledDiodes.length;
+      if (!count) return;
+
+      if (mode === 'OFF') {
+        for (let i = 0; i < count; i++) {
+          ledDiodes[i].style.backgroundColor = 'rgba(255,255,255,0.06)';
+          ledDiodes[i].style.boxShadow = 'none';
+        }
+        return;
+      }
+
+      const active = isPlaying || isDjSpeaking || isScratching;
+      const speed = isDjSpeaking ? 6.5 : isScratching ? 9.0 : isPlaying ? 3.8 : 0.7;
+      ledPhase += dt * speed;
+
+      for (let i = 0; i < count; i++) {
+        const norm = i / count;
+        const wave = 0.5 + 0.5 * Math.sin(norm * Math.PI * 6 - ledPhase);
+        const beatPulse = active ? (0.48 + 0.52 * Math.pow(wave, 2)) : (0.18 + 0.10 * wave);
+
+        let r = 245, g = 158, b = 11;
+        if (isDjSpeaking) {
+          const mix = 0.5 + 0.5 * Math.sin(norm * Math.PI * 4 + ledPhase);
+          r = Math.round(56 + (168 - 56) * mix);
+          g = Math.round(189 + (85 - 189) * mix);
+          b = Math.round(248 + (247 - 248) * mix);
+        } else if (mode === 'SPECTRUM' && active) {
+          const hue = (norm * 360 + ledPhase * 32) % 360;
+          ledDiodes[i].style.backgroundColor = `hsla(${hue.toFixed(0)}, 92%, 60%, ${beatPulse.toFixed(2)})`;
+          ledDiodes[i].style.boxShadow = beatPulse > 0.65 ? `0 0 8px hsla(${hue.toFixed(0)}, 95%, 62%, 0.85)` : 'none';
+          continue;
+        } else {
+          // ARTWORK mode: blend primary, secondary & accent colors sampled from active album cover
+          const seg = (norm * 3 + ledPhase * 0.15) % 3;
+          const idxA = Math.floor(seg) % 3;
+          const idxB = (idxA + 1) % 3;
+          const frac = seg - Math.floor(seg);
+          const cA = artworkPalette[idxA] || artworkPalette[0];
+          const cB = artworkPalette[idxB] || artworkPalette[0];
+          r = Math.round(cA.r + (cB.r - cA.r) * frac);
+          g = Math.round(cA.g + (cB.g - cA.g) * frac);
+          b = Math.round(cA.b + (cB.b - cA.b) * frac);
+        }
+
+        ledDiodes[i].style.backgroundColor = `rgba(${r}, ${g}, ${b}, ${beatPulse.toFixed(2)})`;
+        ledDiodes[i].style.boxShadow = active && beatPulse > 0.62
+          ? `0 0 9px rgba(${r}, ${g}, ${b}, 0.88)`
+          : 'none';
+      }
+    }
+
+    // =========================================================================
+    // WEB AUDIO SYNTHESIZED VINYL SCRATCH FX
+    // =========================================================================
+    function playScratchSynth(angularVelocity) {
+      if (!fxEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const speed = Math.min(Math.abs(angularVelocity), 45);
+        if (speed < 1.2) return;
+
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.042);
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.6));
+        }
+
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(340 + speed * 42, now);
+        filter.Q.setValueAtTime(3.2, now);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(Math.min(0.15, speed * 0.004), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+        whiteNoise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        whiteNoise.start(now);
+      } catch (_) {}
+    }
+
+    function toggleScratchFx() {
+      fxEnabled = !fxEnabled;
+      const btn = document.getElementById('scratchFxBtn');
+      btn.className = fxEnabled
+        ? 'w-8 h-8 rounded-xl bg-cyanLed/15 border border-cyanLed/35 text-cyanLed flex items-center justify-center transition'
+        : 'w-8 h-8 rounded-xl bg-white/[0.04] border border-white/10 text-slate-500 flex items-center justify-center transition';
+      showToast(fxEnabled ? 'SCRATCH FX ON' : 'SCRATCH FX MUTED');
+    }
+
+    // =========================================================================
+    // INTERACTIVE VINYL PLATTER ROTATION & SCRATCHING
+    // =========================================================================
+    function initTurntablePhysics() {
+      const disc = document.getElementById('vinylDisc');
+      const tonearm = document.getElementById('tonearmPivot');
+      const statusTag = document.getElementById('platterStatusTag');
+
+      function getPointerAngle(clientX, clientY) {
+        const rect = disc.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      disc.addEventListener('pointerdown', (e) => {
+        isScratching = true;
+        cumulativeScratchDeg = 0;
+        lastPointerAngle = getPointerAngle(e.clientX, e.clientY);
+        disc.setPointerCapture(e.pointerId);
+        tonearm.classList.add('is-scratching');
+        statusTag.textContent = 'SCRATCHING';
+        statusTag.classList.add('text-amberLed');
+      });
+
+      disc.addEventListener('pointermove', (e) => {
+        if (!isScratching) return;
+        const currentAngle = getPointerAngle(e.clientX, e.clientY);
+        let delta = currentAngle - lastPointerAngle;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+
+        platterAngle = (platterAngle + delta) % 360;
+        cumulativeScratchDeg += delta;
+        lastPointerAngle = currentAngle;
+
+        disc.style.transform = `rotate(${platterAngle.toFixed(2)}deg)`;
+        playScratchSynth(delta);
+
+        const deltaMs = Math.round((cumulativeScratchDeg / 180) * 5000);
+        const previewMs = Math.max(0, Math.min(currentDurationMs, currentProgressMs + deltaMs));
+        updateProgressBarUI(previewMs, currentDurationMs);
+        statusTag.textContent = `${deltaMs >= 0 ? '+' : ''}${(deltaMs / 1000).toFixed(1)}S`;
+      });
+
+      const endScratch = async (e) => {
+        if (!isScratching) return;
+        isScratching = false;
+        try { disc.releasePointerCapture(e.pointerId); } catch (_) {}
+        tonearm.classList.remove('is-scratching');
+        statusTag.classList.remove('text-amberLed');
+        statusTag.textContent = isPlaying ? '33.3 RPM' : 'STANDBY';
+
+        const deltaMs = Math.round((cumulativeScratchDeg / 180) * 5000);
+        if (Math.abs(deltaMs) > 400) {
+          const targetMs = Math.max(0, Math.min(currentDurationMs - 1000, currentProgressMs + deltaMs));
+          await seekTrackPosition(targetMs);
+        }
+      };
+
+      disc.addEventListener('pointerup', endScratch);
+      disc.addEventListener('pointercancel', endScratch);
+
+      function animationLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        renderLedStripFrame(dt);
+
+        if (isPlaying && !isScratching) {
+          platterAngle = (platterAngle + 200 * dt) % 360;
+          disc.style.transform = `rotate(${platterAngle.toFixed(2)}deg)`;
+
+          currentProgressMs = Math.min(currentDurationMs, currentProgressMs + dt * 1000);
+          updateProgressBarUI(currentProgressMs, currentDurationMs);
+        }
+        requestAnimationFrame(animationLoop);
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    function setPlatterPlayingState(playing) {
+      isPlaying = playing;
+      const tonearm = document.getElementById('tonearmPivot');
+      const playSvg = document.getElementById('playSvg');
+      const pauseSvg = document.getElementById('pauseSvg');
+      const statusTag = document.getElementById('platterStatusTag');
+
+      tonearm.classList.toggle('is-engaged', playing);
+      playSvg.classList.toggle('hidden', playing);
+      pauseSvg.classList.toggle('hidden', !playing);
+      if (!isScratching && !isDjSpeaking) {
+        statusTag.textContent = playing ? '33.3 RPM' : 'STANDBY';
+      }
+      updateStageGlowClasses();
+    }
+
+    function updateProgressBarUI(elapsedMs, totalMs) {
+      const pct = totalMs > 0 ? Math.min(100, (elapsedMs / totalMs) * 100) : 0;
+      document.getElementById('npProgressBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('npElapsed').textContent = formatMs(elapsedMs);
+      document.getElementById('npDuration').textContent = formatMs(totalMs);
+    }
+
+    function formatMs(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(sec / 60)}:${sec % 60 < 10 ? '0' : ''}${sec % 60}`;
+    }
+
+    async function handleScrubClick(e) {
+      const bar = document.getElementById('scrubTrack');
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      await seekTrackPosition(Math.floor(ratio * currentDurationMs));
+    }
+
+    async function seekTrackPosition(positionMs) {
+      currentProgressMs = positionMs;
+      updateProgressBarUI(currentProgressMs, currentDurationMs);
+      if (demoMode) return;
+      try {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        await spotifyFetch('PUT', '/me/player/seek', { position_ms: positionMs, device_id: deviceId });
+      } catch (err) {
+        logTrace('SEEK', err.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // WEB SPEECH API VOICE RECOGNITION ("TALK TO AI DJ")
+    // =========================================================================
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('micPulseHalo').classList.remove('hidden');
+        document.getElementById('djCaptionTicker').textContent = 'Listening... speak your request to the DJ.';
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        let isFinal = false;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+          if (event.results[i].isFinal) isFinal = true;
+        }
+        const input = document.getElementById('djCommandInput');
+        input.value = transcript;
+        if (isFinal && transcript.trim()) {
+          stopListeningUI();
+          runDjEngine(transcript.trim());
+        }
+      };
+
+      recognition.onerror = (event) => {
+        stopListeningUI();
+        if (event.error !== 'aborted') {
+          showToast(`MIC: ${event.error.toUpperCase()}`, 'red');
+        }
+      };
+
+      recognition.onend = () => {
+        stopListeningUI();
+      };
+    }
+
+    function stopListeningUI() {
+      isListening = false;
+      document.getElementById('micPulseHalo').classList.add('hidden');
+    }
+
+    function toggleVoiceRecognition() {
+      if (!recognition) {
+        showToast('VOICE INPUT UNSUPPORTED', 'red');
+        document.getElementById('djCommandInput').focus();
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+        stopListeningUI();
+      } else {
+        if (activeDjAudioEl) {
+          activeDjAudioEl.pause();
+          setDjSpeakingState(false);
+        }
+        try {
+          recognition.start();
+        } catch (_) {}
+      }
+    }
+
+    // =========================================================================
+    // GEMINI AI DJ SPOKEN VOICE SYNTHESIS (GEMINI TTS + PCM WAV + FALLBACK)
+    // =========================================================================
+    function setDjSpeakingState(speaking) {
+      isDjSpeaking = speaking;
+      document.getElementById('djVoiceWave').classList.toggle('voice-idle', !speaking);
+      const statusTag = document.getElementById('platterStatusTag');
+      if (speaking) {
+        statusTag.textContent = 'DJ ON AIR';
+      } else {
+        statusTag.textContent = isPlaying ? '33.3 RPM' : 'STANDBY';
+      }
+      updateStageGlowClasses();
+    }
+
+    function base64ToUint8Array(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function wrapPcmInWav(pcmBytes, sampleRate = 24000, numChannels = 1, bitsPerSample = 16) {
+      // If payload already starts with "RIFF", return directly
+      if (
+        pcmBytes.length > 4 &&
+        pcmBytes[0] === 0x52 &&
+        pcmBytes[1] === 0x49 &&
+        pcmBytes[2] === 0x46 &&
+        pcmBytes[3] === 0x46
+      ) {
+        return new Blob([pcmBytes], { type: 'audio/wav' });
+      }
+
+      const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+      const blockAlign = (numChannels * bitsPerSample) / 8;
+      const wavBuffer = new ArrayBuffer(44 + pcmBytes.length);
+      const view = new DataView(wavBuffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcmBytes.length, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcmBytes.length, true);
+
+      new Uint8Array(wavBuffer, 44).set(pcmBytes);
+      return new Blob([wavBuffer], { type: 'audio/wav' });
+    }
+
+    async function speakDjIntro(scriptText) {
+      if (!scriptText) return;
+      lastDjSpeechScript = scriptText;
+      document.getElementById('djCaptionTicker').textContent = scriptText;
+      const transcriptEl = document.getElementById('djFullTranscript');
+      transcriptEl.textContent = scriptText;
+      transcriptEl.classList.remove('hidden');
+
+      if (activeDjAudioEl) {
+        activeDjAudioEl.pause();
+        activeDjAudioEl = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      setDjSpeakingState(true);
+
+      const geminiKey = localStorage.getItem(KEYS.GEMINI_KEY);
+      const voiceName = localStorage.getItem(KEYS.DJ_VOICE) || 'Charon';
+
+      if (geminiKey) {
+        const ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+        for (const ttsModel of ttsModels) {
+          try {
+            logTrace('TTS', `Synthesizing DJ intro via ${ttsModel} (${voiceName})...`, 'info');
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${ttsModel}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: scriptText }] }],
+                  generationConfig: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: {
+                      voiceConfig: {
+                        prebuiltVoiceConfig: { voiceName }
+                      }
+                    }
+                  }
+                })
+              }
+            );
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data?.error?.message || `TTS HTTP ${res.status}`);
+
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+            if (!audioPart) throw new Error('No inline audio data returned');
+
+            const rawBytes = base64ToUint8Array(audioPart.inlineData.data);
+            const mime = audioPart.inlineData.mimeType || '';
+            const blob = mime.includes('wav')
+              ? new Blob([rawBytes], { type: 'audio/wav' })
+              : wrapPcmInWav(rawBytes, 24000, 1, 16);
+
+            const audioUrl = URL.createObjectURL(blob);
+            await playAudioUrlPromise(audioUrl);
+            URL.revokeObjectURL(audioUrl);
+            setDjSpeakingState(false);
+            return;
+          } catch (err) {
+            logTrace('TTS', `${ttsModel} fallback: ${err.message}`, 'error');
+          }
+        }
+      }
+
+      // Automatic fallback to browser Web Speech Synthesis
+      await speakWithBrowserFallback(scriptText);
+      setDjSpeakingState(false);
+    }
+
+    function playAudioUrlPromise(url) {
+      return new Promise((resolve) => {
+        const audio = new Audio(url);
+        activeDjAudioEl = audio;
+        audio.onended = () => {
+          activeDjAudioEl = null;
+          resolve();
+        };
+        audio.onerror = () => {
+          activeDjAudioEl = null;
+          resolve();
+        };
+        audio.play().catch(() => {
+          activeDjAudioEl = null;
+          resolve();
+        });
+      });
+    }
+
+    function speakWithBrowserFallback(text) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.03;
+        utter.pitch = 0.96;
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    function replayLastDjSpeech() {
+      if (!lastDjSpeechScript) {
+        showToast('NO DJ INTRO YET');
+        return;
+      }
+      speakDjIntro(lastDjSpeechScript);
+    }
+
+    // =========================================================================
+    // DRAWERS, TABS, TOASTS & STATUS INDICATORS
+    // =========================================================================
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (id === 'settingsSheet') {
+        document.getElementById('pythonCodePreview').textContent = buildPythonServerCode();
+      }
+    }
+
+    function closeSheet(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function switchSettingsTab(tab) {
+      const tabs = ['vault', 'trace', 'python'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const panel = document.getElementById(`tabPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const active = t === tab;
+        btn.className = active
+          ? 'py-1.5 rounded-xl bg-white/10 font-mono text-[11px] font-bold text-white transition'
+          : 'py-1.5 rounded-xl font-mono text-[11px] font-bold text-slate-400 hover:text-white transition';
+        panel.classList.toggle('hidden', !active);
+        panel.classList.toggle('flex', active && t !== 'vault');
+      });
+    }
+
+    function showToast(msg, tone = 'cyan') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      const border =
+        tone === 'red' ? 'border-red-500/50 text-red-200' :
+        tone === 'green' ? 'border-emeraldLed/50 text-emerald-200' :
+        'border-cyanLed/50 text-cyan-100';
+      el.className = `glass-sheet border ${border} px-3.5 py-2 rounded-full font-mono text-[10px] font-bold tracking-wider shadow-xl transition-all duration-300 opacity-0 translate-y-2`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function showErrorBanner(msg) {
+      document.getElementById('errorBannerText').textContent = msg;
+      document.getElementById('errorBanner').classList.remove('hidden');
+    }
+
+    function hideErrorBanner() {
+      document.getElementById('errorBanner').classList.add('hidden');
+    }
+
+    function logTrace(tag, msg, level = 'info') {
+      const box = document.getElementById('traceLogBox');
+      const row = document.createElement('div');
+      const color =
+        level === 'tool' ? 'text-cyanLed' :
+        level === 'success' ? 'text-emeraldLed' :
+        level === 'error' ? 'text-red-400' :
+        'text-amberLed';
+      row.innerHTML = `<span class="${color} font-bold">[${tag}]</span> <span>${escapeHtml(msg)}</span>`;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearTraceLog() {
+      document.getElementById('traceLogBox').innerHTML = '<div class="text-slate-500">[CLEARED]</div>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateStatusIndicators() {
+      const pill = document.getElementById('statusPillBtn');
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusLabel');
+      const demoSwitch = document.getElementById('demoSwitchBtn');
+      const vaultDot = document.getElementById('vaultBadgeDot');
+
+      const hasToken = !!localStorage.getItem(KEYS.ACCESS_TOKEN);
+      const hasGemini = !!localStorage.getItem(KEYS.GEMINI_KEY);
+      vaultDot.classList.toggle('hidden', hasGemini && (hasToken || demoMode));
+
+      if (demoMode) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amberLed/15 border border-amberLed/40 font-mono text-[10px] font-bold tracking-wider text-amberLed transition';
+        dot.className = 'w-2 h-2 rounded-full bg-amberLed animate-pulse';
+        label.textContent = 'DEMO';
+        demoSwitch.textContent = 'ON';
+        demoSwitch.className = 'px-3.5 py-1.5 rounded-xl bg-amberLed text-chassis font-mono text-[11px] font-extrabold transition';
+        return;
+      }
+
+      demoSwitch.textContent = 'OFF';
+      demoSwitch.className = 'px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/15 font-mono text-[11px] font-bold text-slate-300 transition';
+
+      if (hasToken) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emeraldLed/15 border border-emeraldLed/40 font-mono text-[10px] font-bold tracking-wider text-emeraldLed transition';
+        dot.className = 'w-2 h-2 rounded-full bg-emeraldLed';
+        label.textContent = 'LIVE';
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/15 border border-red-500/40 font-mono text-[10px] font-bold tracking-wider text-red-400 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500';
+        label.textContent = 'OFFLINE';
+      }
+    }
+
+    function toggleDemoMode() {
+      demoMode = !demoMode;
+      localStorage.setItem(KEYS.DEMO_MODE, demoMode);
+      updateStatusIndicators();
+      hideErrorBanner();
+      if (demoMode) {
+        refreshDevices();
+        showToast('DEMO SIMULATION ON', 'green');
+      } else {
+        if (localStorage.getItem(KEYS.ACCESS_TOKEN)) {
+          refreshDevices();
+          syncNowPlaying();
+        }
+        showToast('LIVE MODE');
+      }
+    }
+
+    function updateVibeLabel(val) {
+      const v = parseInt(val, 10);
+      document.getElementById('vibeMixValue').textContent = `${100 - v}/${v}`;
+    }
+
+    // =========================================================================
+    // VAULT SETTINGS & SPOTIFY OAUTH 2.0 PKCE
+    // =========================================================================
+    function loadVaultSettings() {
+      document.getElementById('redirectUriDisplay').textContent = getRedirectUri();
+      document.getElementById('inputClientId').value = localStorage.getItem(KEYS.CLIENT_ID) || '';
+      document.getElementById('inputClientSecret').value = localStorage.getItem(KEYS.CLIENT_SECRET) || '';
+      document.getElementById('inputGeminiKey').value = localStorage.getItem(KEYS.GEMINI_KEY) || '';
+      document.getElementById('inputBackendUrl').value = localStorage.getItem(KEYS.BACKEND_URL) || 'http://127.0.0.1:8000/dj';
+
+      const validModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-pro'];
+      let model = localStorage.getItem(KEYS.GEMINI_MODEL) || 'gemini-3.5-flash-lite';
+      if (!validModels.includes(model)) {
+        model = 'gemini-3.5-flash-lite';
+        localStorage.setItem(KEYS.GEMINI_MODEL, model);
+      }
+      document.getElementById('modelSelector').value = model;
+      const badge = document.getElementById('activeModelBadge');
+      if (badge) badge.textContent = `ACTIVE: ${model}`;
+
+      const voice = localStorage.getItem(KEYS.DJ_VOICE) || 'Charon';
+      syncVoiceSelectors(voice, false);
+
+      const savedLed = localStorage.getItem(KEYS.LED_MODE) || 'ARTWORK';
+      const idx = LED_MODES.indexOf(savedLed);
+      ledModeIndex = idx >= 0 ? idx : 0;
+      document.getElementById('ledModeLabel').textContent = LED_MODES[ledModeIndex];
+
+      const isPython = localStorage.getItem(KEYS.ENGINE_MODE) === 'python';
+      document.getElementById('pythonEngineToggle').checked = isPython;
+      toggleBackendInput();
+
+      demoMode = localStorage.getItem(KEYS.DEMO_MODE) === 'true';
+    }
+
+    function syncVoiceSelectors(val, notify = true) {
+      localStorage.setItem(KEYS.DJ_VOICE, val);
+      document.getElementById('voiceSelectorQuick').value = val;
+      document.getElementById('voiceSelectorSettings').value = val;
+      if (notify) showToast(`VOICE: ${val.toUpperCase()}`);
+    }
+
+    function handleModelChange(val) {
+      localStorage.setItem(KEYS.GEMINI_MODEL, val);
+      const badge = document.getElementById('activeModelBadge');
+      if (badge) badge.textContent = `ACTIVE: ${val}`;
+      showToast(`MODEL: ${val}`);
+    }
+
+    function toggleBackendInput() {
+      const checked = document.getElementById('pythonEngineToggle').checked;
+      document.getElementById('inputBackendUrl').classList.toggle('hidden', !checked);
+    }
+
+    function saveVaultSettings() {
+      localStorage.setItem(KEYS.CLIENT_ID, document.getElementById('inputClientId').value.trim());
+      localStorage.setItem(KEYS.CLIENT_SECRET, document.getElementById('inputClientSecret').value.trim());
+      localStorage.setItem(KEYS.GEMINI_KEY, document.getElementById('inputGeminiKey').value.trim());
+      localStorage.setItem(KEYS.ENGINE_MODE, document.getElementById('pythonEngineToggle').checked ? 'python' : 'browser');
+      localStorage.setItem(KEYS.BACKEND_URL, document.getElementById('inputBackendUrl').value.trim());
+      updateStatusIndicators();
+      closeSheet('settingsSheet');
+      showToast('VAULT SAVED', 'green');
+    }
+
+    function copyRedirectUri() {
+      const el = document.createElement('input');
+      el.value = getRedirectUri();
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('REDIRECT URI COPIED', 'green');
+    }
+
+    function randomStr(len) {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+      return Array.from(crypto.getRandomValues(new Uint8Array(len)), b => chars[b % chars.length]).join('');
+    }
+
+    async function sha256(str) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    }
+
+    function base64Url(buf) {
+      return btoa(String.fromCharCode(...new Uint8Array(buf)))
+        .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    }
+
+    async function startSpotifyPKCE() {
+      saveVaultSettings();
+      const clientId = localStorage.getItem(KEYS.CLIENT_ID);
+      if (!clientId) {
+        openSheet('settingsSheet');
+        switchSettingsTab('vault');
+        showToast('ENTER SPOTIFY CLIENT ID', 'red');
+        return;
+      }
+      const verifier = randomStr(64);
+      localStorage.setItem(KEYS.PKCE_VERIFIER, verifier);
+      const challenge = base64Url(await sha256(verifier));
+
+      const url = new URL('https://accounts.spotify.com/authorize');
+      url.searchParams.set('response_type', 'code');
+      url.searchParams.set('client_id', clientId);
+      url.searchParams.set('scope', SPOTIFY_SCOPES);
+      url.searchParams.set('code_challenge_method', 'S256');
+      url.searchParams.set('code_challenge', challenge);
+      url.searchParams.set('redirect_uri', getRedirectUri());
+      window.location.href = url.toString();
+    }
+
+    async function handleOAuthCallback() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const err = params.get('error');
+      if (err) {
+        showErrorBanner(`Spotify Auth: ${err}`);
+        window.history.replaceState({}, '', getRedirectUri());
+        return;
+      }
+      if (!code) return;
+
+      const clientId = localStorage.getItem(KEYS.CLIENT_ID);
+      const verifier = localStorage.getItem(KEYS.PKCE_VERIFIER);
+      if (!clientId || !verifier) return;
+
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: getRedirectUri(),
+            code_verifier: verifier
+          }).toString()
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error_description || data.error || 'Token exchange failed');
+        storeTokens(data);
+        window.history.replaceState({}, '', getRedirectUri());
+        logTrace('AUTH', 'Spotify PKCE connected.', 'success');
+        showToast('SPOTIFY CONNECTED', 'green');
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    function storeTokens(data) {
+      localStorage.setItem(KEYS.ACCESS_TOKEN, data.access_token);
+      if (data.refresh_token) localStorage.setItem(KEYS.REFRESH_TOKEN, data.refresh_token);
+      localStorage.setItem(KEYS.TOKEN_EXPIRY, (Date.now() + (data.expires_in - 60) * 1000).toString());
+      updateStatusIndicators();
+    }
+
+    async function getValidToken() {
+      const access = localStorage.getItem(KEYS.ACCESS_TOKEN);
+      const refresh = localStorage.getItem(KEYS.REFRESH_TOKEN);
+      const expiry = parseInt(localStorage.getItem(KEYS.TOKEN_EXPIRY) || '0', 10);
+      const clientId = localStorage.getItem(KEYS.CLIENT_ID);
+
+      if (!access) return null;
+      if (Date.now() < expiry) return access;
+
+      if (refresh && clientId) {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            grant_type: 'refresh_token',
+            refresh_token: refresh,
+            client_id: clientId
+          }).toString()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          storeTokens(data);
+          return data.access_token;
+        }
+      }
+      return null;
+    }
+
+    function disconnectSpotify() {
+      [KEYS.ACCESS_TOKEN, KEYS.REFRESH_TOKEN, KEYS.TOKEN_EXPIRY, KEYS.PKCE_VERIFIER].forEach(k => localStorage.removeItem(k));
+      updateStatusIndicators();
+      showToast('TOKENS CLEARED');
+    }
+
+    // =========================================================================
+    // SPOTIFY WEB API & DECK CONTROLS
+    // =========================================================================
+    async function spotifyFetch(method, endpoint, params = null, body = null) {
+      const token = await getValidToken();
+      if (!token) throw new Error('Spotify disconnected — open Settings > Vault');
+
+      const url = new URL(`https://api.spotify.com/v1${endpoint}`);
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+        });
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+      if (body) headers['Content-Type'] = 'application/json';
+
+      const res = await fetch(url.toString(), {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined
+      });
+
+      if (res.status === 204) return { status: 'ok' };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || `Spotify HTTP ${res.status}`);
+      return data;
+    }
+
+    async function refreshDevices() {
+      const sel = document.getElementById('deviceSelect');
+      if (demoMode) {
+        sel.innerHTML = `<option value="demo-1">Android Phone (Active)</option><option value="demo-2">Studio Web Deck</option>`;
+        return;
+      }
+      try {
+        const data = await spotifyFetch('GET', '/me/player/devices');
+        const list = data.devices || [];
+        if (!list.length) {
+          sel.innerHTML = '<option value="">No Active Device</option>';
+          showErrorBanner('No active Spotify device found — open Spotify app first.');
+          return;
+        }
+        hideErrorBanner();
+        sel.innerHTML = list.map(d =>
+          `<option value="${d.id}" ${d.is_active ? 'selected' : ''}>${escapeHtml(d.name)}</option>`
+        ).join('');
+        showToast(`DEVICE: ${list[0].name}`, 'green');
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    async function syncNowPlaying() {
+      if (demoMode) return;
+      try {
+        const state = await spotifyFetch('GET', '/me/player');
+        if (!state || !state.item) return;
+        loadTrackOntoPlatter({
+          title: state.item.name,
+          artist: state.item.artists.map(a => a.name).join(', '),
+          cover: state.item.album?.images?.[0]?.url || DEFAULT_VINYL_ART,
+          playing: state.is_playing,
+          progressMs: state.progress_ms || 0,
+          durationMs: state.item.duration_ms || 200000
+        });
+      } catch (_) {}
+    }
+
+    function loadTrackOntoPlatter({ title, artist, cover, playing, progressMs = 0, durationMs = 200000, palette = null }) {
+      document.getElementById('npTitle').textContent = title;
+      document.getElementById('npArtist').textContent = artist;
+      const artEl = document.getElementById('vinylLabelArt');
+      const finalCover = cover || DEFAULT_VINYL_ART;
+
+      artEl.onload = () => extractColorsFromArtwork(artEl, title, palette);
+      artEl.onerror = () => {
+        if (artEl.src !== DEFAULT_VINYL_ART) {
+          artEl.src = DEFAULT_VINYL_ART;
+        }
+        artworkPalette = buildHashPalette(title);
+        updateStageGlowClasses();
+      };
+      artEl.src = finalCover;
+      if (artEl.complete && artEl.naturalWidth > 0) {
+        extractColorsFromArtwork(artEl, title, palette);
+      }
+
+      currentProgressMs = progressMs;
+      currentDurationMs = durationMs;
+      updateProgressBarUI(progressMs, durationMs);
+      setPlatterPlayingState(playing);
+    }
+
+    async function togglePlayPause() {
+      if (demoMode) {
+        if (document.getElementById('npTitle').textContent === 'READY TO SPIN') {
+          const t = DEMO_POOL[0];
+          loadTrackOntoPlatter({ title: t.name, artist: t.artist, cover: t.cover, playing: true, durationMs: t.duration, palette: t.palette });
+          return;
+        }
+        setPlatterPlayingState(!isPlaying);
+        return;
+      }
+
+      try {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        if (isPlaying) {
+          await spotifyFetch('PUT', '/me/player/pause', { device_id: deviceId });
+          setPlatterPlayingState(false);
+        } else {
+          await spotifyFetch('PUT', '/me/player/play', { device_id: deviceId });
+          setPlatterPlayingState(true);
+        }
+        setTimeout(syncNowPlaying, 450);
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    async function controlPlayback(dir) {
+      if (demoMode) {
+        const t = DEMO_POOL[Math.floor(Math.random() * DEMO_POOL.length)];
+        loadTrackOntoPlatter({ title: t.name, artist: t.artist, cover: t.cover, playing: true, durationMs: t.duration, palette: t.palette });
+        return;
+      }
+      try {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        await spotifyFetch('POST', `/me/player/${dir}`, { device_id: deviceId });
+        setTimeout(syncNowPlaying, 500);
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    async function toggleShuffle() {
+      isShuffle = !isShuffle;
+      const btn = document.getElementById('shuffleBtn');
+      btn.classList.toggle('text-cyanLed', isShuffle);
+      btn.classList.toggle('border-cyanLed/45', isShuffle);
+      if (demoMode) {
+        showToast(isShuffle ? 'SHUFFLE ON' : 'SHUFFLE OFF');
+        return;
+      }
+      try {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        await spotifyFetch('PUT', '/me/player/shuffle', { state: isShuffle, device_id: deviceId });
+        showToast(isShuffle ? 'SHUFFLE ON' : 'SHUFFLE OFF');
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    async function playUriDirect(uri) {
+      if (demoMode) {
+        const t = DEMO_POOL.find(x => x.uri === uri) || resolvedTracksMap[uri] || DEMO_POOL[0];
+        loadTrackOntoPlatter({ title: t.name, artist: t.artist, cover: t.cover, playing: true, durationMs: t.duration || 200000, palette: t.palette });
+        return `Playing ${uri}`;
+      }
+      const deviceId = document.getElementById('deviceSelect').value || undefined;
+      await spotifyFetch('PUT', '/me/player/play', { device_id: deviceId }, { uris: [uri] });
+      setPlatterPlayingState(true);
+      setTimeout(syncNowPlaying, 500);
+      return `Playing ${uri}`;
+    }
+
+    async function queueUriDirect(uri, name = '') {
+      if (demoMode) {
+        showToast(`QUEUED: ${name}`, 'green');
+        return;
+      }
+      try {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        await spotifyFetch('POST', '/me/player/queue', { uri, device_id: deviceId });
+        showToast(`QUEUED: ${name}`, 'green');
+      } catch (e) {
+        showErrorBanner(e.message);
+      }
+    }
+
+    // =========================================================================
+    // QUICK VIBE TRIGGERS & GEMINI FUNCTION-CALLING AI DJ PIPELINE
+    // =========================================================================
+    function triggerQuickVibe(type) {
+      const faderVal = parseInt(document.getElementById('vibeMixSlider').value, 10);
+      const blend = `Blend ratio: ${100 - faderVal}% familiar rotation favorites and ${faderVal}% fresh discovery picks.`;
+
+      const map = {
+        rotation: `Curate an 8-track set based on my current top rotation and recent plays. ${blend}`,
+        afterhours: `Spin an 8-track late-night moody R&B, atmospheric trap, and nocturnal afterhours set. ${blend}`,
+        focus: `Build an 8-track deep focus study jazz and warm instrumental beat set. ${blend}`,
+        cratedig: `Crate dig 8 deep-cut surprises and hidden gems matched to my Spotify taste profile. ${blend}`
+      };
+
+      const prompt = map[type] || map.rotation;
+      document.getElementById('djCommandInput').value = prompt;
+      runDjEngine(prompt);
+    }
+
+    function handleCommandSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('djCommandInput').value.trim();
+      if (val) runDjEngine(val);
+    }
+
+    const DJ_SYSTEM_PROMPT = `
+You are a charismatic, natural-sounding AI Radio DJ (inspired by Spotify's AI DJ X) connected directly to the user's Spotify deck.
+- When asked for a specific song:
+  1. Call \`search_track_uri\` to find the track.
+  2. Call \`play_single_track\` with a punchy, natural 2-sentence spoken DJ intro (\`dj_intro_script\`) introducing the track and artist before it drops.
+- When asked for a mix, vibe, or personalized set:
+  1. Call \`get_user_taste_profile\` to inspect their top artists, top tracks, and recent listening.
+  2. Curate 8 cohesive tracks matching the user's request and familiar-vs-discovery ratio.
+  3. Resolve each track into a valid \`spotify:track:...\` URI via \`search_track_uri\` (skip any NOT_FOUND).
+  4. Call \`create_and_play_mix\` with a sharp playlist title, brief description, the resolved URI array, and a natural, energetic 2-to-3 sentence spoken radio DJ intro (\`dj_intro_script\`) referencing their taste and the opening tracks.
+- Write \`dj_intro_script\` purely as spoken dialogue (no stage directions, brackets, or hashtags).
+`;
+
+    const GEMINI_TOOLS = [{
+      functionDeclarations: [
+        {
+          name: 'get_user_taste_profile',
+          description: "Fetches user's top artists, top tracks, and recently played tracks.",
+          parameters: { type: 'OBJECT', properties: {} }
+        },
+        {
+          name: 'search_track_uri',
+          description: 'Searches Spotify catalog and returns canonical spotify:track:... URI.',
+          parameters: {
+            type: 'OBJECT',
+            properties: { query: { type: 'STRING' } },
+            required: ['query']
+          }
+        },
+        {
+          name: 'play_single_track',
+          description: 'Speaks the DJ intro first, then immediately plays a single Spotify track URI.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              track_uri: { type: 'STRING' },
+              dj_intro_script: { type: 'STRING' }
+            },
+            required: ['track_uri', 'dj_intro_script']
+          }
+        },
+        {
+          name: 'create_and_play_mix',
+          description: 'Speaks the DJ intro first, then creates a private playlist and starts playback.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              playlist_name: { type: 'STRING' },
+              description: { type: 'STRING' },
+              track_uris: { type: 'ARRAY', items: { type: 'STRING' } },
+              dj_intro_script: { type: 'STRING' }
+            },
+            required: ['playlist_name', 'description', 'track_uris', 'dj_intro_script']
+          }
+        }
+      ]
+    }];
+
+    async function executeToolCall(name, args) {
+      logTrace('TOOL', `${name}(${JSON.stringify(args)})`, 'tool');
+
+      if (name === 'get_user_taste_profile') {
+        const [a, t, r] = await Promise.all([
+          spotifyFetch('GET', '/me/top/artists', { limit: 8, time_range: 'short_term' }),
+          spotifyFetch('GET', '/me/top/tracks', { limit: 8, time_range: 'short_term' }),
+          spotifyFetch('GET', '/me/player/recently-played', { limit: 8 })
+        ]);
+        return {
+          top_artists: (a.items || []).map(x => x.name),
+          top_tracks: (t.items || []).map(x => `${x.name} - ${x.artists[0]?.name}`),
+          recently_played: (r.items || []).map(x => `${x.track.name} - ${x.track.artists[0]?.name}`)
+        };
+      }
+
+      if (name === 'search_track_uri') {
+        const data = await spotifyFetch('GET', '/search', { q: args.query, type: 'track', limit: 2 });
+        const item = data.tracks?.items?.[0];
+        if (!item) return { result: 'NOT_FOUND' };
+        resolvedTracksMap[item.uri] = {
+          uri: item.uri,
+          name: item.name,
+          artist: item.artists.map(a => a.name).join(', '),
+          cover: item.album?.images?.[0]?.url || DEFAULT_VINYL_ART
+        };
+        return { result: `${item.uri} (${item.name} - ${item.artists[0]?.name})` };
+      }
+
+      if (name === 'play_single_track') {
+        renderSetlist('SINGLE SPIN', [args.track_uri]);
+        // Speak DJ intro BEFORE starting track playback
+        if (args.dj_intro_script) {
+          await speakDjIntro(args.dj_intro_script);
+        }
+        const status = await playUriDirect(args.track_uri);
+        return { status };
+      }
+
+      if (name === 'create_and_play_mix') {
+        const deviceId = document.getElementById('deviceSelect').value || undefined;
+        const pl = await spotifyFetch('POST', '/me/playlists', null, {
+          name: args.playlist_name,
+          description: args.description,
+          public: false
+        });
+        await spotifyFetch('POST', `/playlists/${pl.id}/items`, null, { uris: args.track_uris });
+        renderSetlist(args.playlist_name, args.track_uris);
+
+        // Speak DJ intro BEFORE dropping the playlist
+        if (args.dj_intro_script) {
+          await speakDjIntro(args.dj_intro_script);
+        }
+
+        await spotifyFetch('PUT', '/me/player/play', { device_id: deviceId }, { context_uri: pl.uri });
+        setPlatterPlayingState(true);
+        setTimeout(syncNowPlaying, 600);
+        return { status: `Spinning ${args.playlist_name} (${args.track_uris.length} tracks)` };
+      }
+
+      return { error: 'Unknown tool' };
+    }
+
+    async function runDjEngine(prompt) {
+      hideErrorBanner();
+      const sendBtn = document.getElementById('sendPromptBtn');
+      sendBtn.disabled = true;
+      document.getElementById('djCaptionTicker').textContent = 'Curating your set...';
+      resolvedTracksMap = {};
+
+      logTrace('PROMPT', prompt, 'info');
+
+      try {
+        if (demoMode) {
+          await runDemoSimulation(prompt);
+          return;
+        }
+
+        const engineMode = localStorage.getItem(KEYS.ENGINE_MODE) || 'browser';
+        if (engineMode === 'python') {
+          const backendUrl = localStorage.getItem(KEYS.BACKEND_URL) || 'http://127.0.0.1:8000/dj';
+          const res = await fetch(backendUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, spotify_access_token: await getValidToken() })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Python backend error');
+
+          if (data.tracks?.length) {
+            data.tracks.forEach(t => { resolvedTracksMap[t.uri] = t; });
+            renderSetlist(data.playlist_name || 'PYTHON SET', data.tracks.map(t => t.uri));
+          }
+          if (data.dj_response) {
+            await speakDjIntro(data.dj_response);
+          }
+          setPlatterPlayingState(true);
+          setTimeout(syncNowPlaying, 600);
+          return;
+        }
+
+        const geminiKey = localStorage.getItem(KEYS.GEMINI_KEY);
+        const validModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-pro'];
+        let model = document.getElementById('modelSelector').value || 'gemini-3.5-flash-lite';
+        if (!validModels.includes(model)) model = 'gemini-3.5-flash-lite';
+        if (!geminiKey) {
+          openSheet('settingsSheet');
+          switchSettingsTab('vault');
+          throw new Error('Missing Gemini API Key — add it in Settings > Vault');
+        }
+
+        const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+
+        for (let step = 0; step < 8; step++) {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: DJ_SYSTEM_PROMPT }] },
+              contents,
+              tools: GEMINI_TOOLS,
+              generationConfig: { temperature: 0.75 }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+
+          const parts = data.candidates?.[0]?.content?.parts || [];
+          contents.push({ role: 'model', parts });
+
+          const calls = parts.filter(p => p.functionCall);
+          if (!calls.length) {
+            const text = parts.map(p => p.text || '').join(' ').trim();
+            if (text && !lastDjSpeechScript) {
+              await speakDjIntro(text);
+            }
+            break;
+          }
+
+          const toolResponses = [];
+          for (const c of calls) {
+            try {
+              const out = await executeToolCall(c.functionCall.name, c.functionCall.args || {});
+              toolResponses.push({ functionResponse: { name: c.functionCall.name, response: out } });
+            } catch (err) {
+              logTrace('ERR', err.message, 'error');
+              toolResponses.push({ functionResponse: { name: c.functionCall.name, response: { error: err.message } } });
+            }
+          }
+          contents.push({ role: 'user', parts: toolResponses });
+        }
+      } catch (e) {
+        logTrace('ERROR', e.message, 'error');
+        showErrorBanner(e.message);
+        document.getElementById('djCaptionTicker').textContent = 'Ready for your next request.';
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    async function runDemoSimulation(prompt) {
+      const picks = [...DEMO_POOL].sort(() => 0.5 - Math.random()).slice(0, 5);
+      picks.forEach(t => { resolvedTracksMap[t.uri] = t; });
+
+      const title = prompt.toLowerCase().includes('afterhours') ? 'AFTERHOURS // NOCTURNAL' :
+                    prompt.toLowerCase().includes('focus') ? 'DEEP FOCUS // PULSE' :
+                    prompt.toLowerCase().includes('crate') ? 'CRATE DIG // GEMS' : 'YOUR ROTATION // MIX';
+
+      const intro = `Alright, locking in your ${title.toLowerCase()} set right now. Starting off heavy with ${picks[0].name} by ${picks[0].artist}, then sliding straight into ${picks[1].name}. Let's spin.`;
+
+      renderSetlist(title, picks.map(t => t.uri));
+      await speakDjIntro(intro);
+      await playUriDirect(picks[0].uri);
+    }
+
+    function renderSetlist(title, uris) {
+      document.getElementById('setlistTitle').textContent = title;
+      const badge = document.getElementById('queueCountBadge');
+      badge.textContent = `${uris.length}`;
+      badge.classList.remove('hidden');
+
+      const list = document.getElementById('setlistTracks');
+      list.innerHTML = uris.map((uri, i) => {
+        const meta = resolvedTracksMap[uri] || {
+          uri,
+          name: uri,
+          artist: 'Spotify',
+          cover: 'https://placehold.co/100x100/0E121B/38BDF8?text=TRK'
+        };
+        const safeName = escapeHtml(meta.name).replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-black/40 hover:bg-white/[0.06] border border-white/[0.06] transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono text-[10px] text-slate-500 w-4 text-center shrink-0">${i + 1}</span>
+              <img src="${meta.cover}" onerror="this.src='https://placehold.co/100x100/0E121B/38BDF8?text=TRK'" class="w-9 h-9 rounded-xl object-cover shrink-0" alt="" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(meta.name)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(meta.artist)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="queueUriDirect('${uri}', '${safeName}')" aria-label="Add to Queue" class="w-8 h-8 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-slate-200 flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <button onclick="playUriDirect('${uri}')" aria-label="Play Track" class="w-8 h-8 rounded-xl bg-emeraldLed/20 hover:bg-emeraldLed text-emeraldLed hover:text-chassis flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // PYTHON FASTAPI SERVER EXPORTER (`server.py`)
+    // =========================================================================
+    function buildPythonServerCode() {
+      const clientId = localStorage.getItem(KEYS.CLIENT_ID) || 'YOUR_SPOTIFY_CLIENT_ID';
+      const clientSecret = localStorage.getItem(KEYS.CLIENT_SECRET) || 'YOUR_SPOTIFY_CLIENT_SECRET';
+      const geminiKey = localStorage.getItem(KEYS.GEMINI_KEY) || 'YOUR_GEMINI_API_KEY';
+      const model = document.getElementById('modelSelector').value || 'gemini-3.5-flash-lite';
+
+      return `import os
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from spotipy.oauth2 import SpotifyOAuth
+from google import genai
+from google.genai import types
+
+os.environ["GEMINI_API_KEY"] = "${geminiKey}"
+SPOTIFY_CLIENT_ID = "${clientId}"
+SPOTIFY_CLIENT_SECRET = "${clientSecret}"
+SPOTIFY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
+
+SCOPES = "user-top-read user-read-recently-played user-read-playback-state user-modify-playback-state playlist-modify-private playlist-modify-public"
+
+app = FastAPI(title="GEMINI DECK // Python Runner")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+auth_manager = SpotifyOAuth(
+    client_id=SPOTIFY_CLIENT_ID,
+    client_secret=SPOTIFY_CLIENT_SECRET,
+    redirect_uri=SPOTIFY_REDIRECT_URI,
+    scope=SCOPES,
+    cache_path=".spotify_token_cache",
+)
+
+class DjReq(BaseModel):
+    prompt: str
+    spotify_access_token: str | None = None
+
+@app.post("/dj")
+def run_dj(req: DjReq):
+    token = req.spotify_access_token or auth_manager.get_access_token(as_dict=False)
+    if not token:
+        raise HTTPException(status_code=401, detail="Spotify token missing")
+
+    tracks_out = []
+    playlist_title = "GEMINI DECK MIX"
+    spoken_intro = ""
+
+    def sp(method: str, path: str, params=None, body=None):
+        r = requests.request(
+            method,
+            f"https://api.spotify.com/v1{path}",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            params=params,
+            json=body,
+        )
+        return {"status": "ok"} if r.status_code == 204 else r.json()
+
+    def get_user_taste_profile() -> dict:
+        a = sp("GET", "/me/top/artists", {"limit": 8, "time_range": "short_term"})
+        t = sp("GET", "/me/top/tracks", {"limit": 8, "time_range": "short_term"})
+        r = sp("GET", "/me/player/recently-played", {"limit": 8})
+        return {
+            "top_artists": [x["name"] for x in a.get("items", [])],
+            "top_tracks": [f"{x['name']} - {x['artists'][0]['name']}" for x in t.get("items", [])],
+            "recently_played": [f"{x['track']['name']} - {x['track']['artists'][0]['name']}" for x in r.get("items", [])],
+        }
+
+    def search_track_uri(query: str) -> str:
+        items = sp("GET", "/search", {"q": query, "type": "track", "limit": 2}).get("tracks", {}).get("items", [])
+        if not items:
+            return "NOT_FOUND"
+        top = items[0]
+        tracks_out.append({
+            "uri": top["uri"],
+            "name": top["name"],
+            "artist": ", ".join(x["name"] for x in top["artists"]),
+            "cover": top["album"]["images"][0]["url"] if top["album"]["images"] else "",
+        })
+        return f"{top['uri']} ({top['name']})"
+
+    def play_single_track(track_uri: str, dj_intro_script: str) -> str:
+        nonlocal spoken_intro
+        spoken_intro = dj_intro_script
+        devs = sp("GET", "/me/player/devices").get("devices", [])
+        if not devs:
+            return "No active device"
+        active = next((d for d in devs if d["is_active"]), devs[0])
+        sp("PUT", "/me/player/play", {"device_id": active["id"]}, {"uris": [track_uri]})
+        return f"Playing {track_uri}"
+
+    def create_and_play_mix(playlist_name: str, description: str, track_uris: list[str], dj_intro_script: str) -> str:
+        nonlocal playlist_title, spoken_intro
+        playlist_title = playlist_name
+        spoken_intro = dj_intro_script
+        devs = sp("GET", "/me/player/devices").get("devices", [])
+        if not devs:
+            return "No active device"
+        active = next((d for d in devs if d["is_active"]), devs[0])
+        pl = sp("POST", "/me/playlists", body={"name": playlist_name, "description": description, "public": False})
+        sp("POST", f"/playlists/{pl['id']}/items", body={"uris": track_uris})
+        sp("PUT", "/me/player/play", {"device_id": active["id"]}, {"context_uri": pl["uri"]})
+        return f"Spinning {playlist_name}"
+
+    client = genai.Client()
+    res = client.models.generate_content(
+        model="${model}",
+        contents=req.prompt,
+        config=types.GenerateContentConfig(
+            system_instruction="You are a charismatic AI Radio DJ connected to Spotify. Inspect taste, resolve URIs, write a natural dj_intro_script, and play tracks or mixes.",
+            tools=[get_user_taste_profile, search_track_uri, play_single_track, create_and_play_mix],
+            temperature=0.75,
+        ),
+    )
+    return {"dj_response": spoken_intro or res.text, "playlist_name": playlist_title, "tracks": tracks_out}
+`;
+    }
+
+    function copyPythonCode() {
+      const ta = document.createElement('textarea');
+      ta.value = buildPythonServerCode();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('SERVER.PY COPIED', 'green');
+    }
+
+    function downloadPythonCode() {
+      const blob = new Blob([buildPythonServerCode()], { type: 'text/x-python' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'server.py';
+      a.click();
+      showToast('SAVED SERVER.PY', 'green');
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('vinylLabelArt').src = DEFAULT_VINYL_ART;
+      initLedStrip();
+      initTurntablePhysics();
+      initSpeechRecognition();
+      loadVaultSettings();
+      await handleOAuthCallback();
+      updateStatusIndicators();
+      updateStageGlowClasses();
+
+      if (demoMode || localStorage.getItem(KEYS.ACCESS_TOKEN)) {
+        refreshDevices();
+        syncNowPlaying();
+      }
+    });
+  </script>
+</body>
+</html>
