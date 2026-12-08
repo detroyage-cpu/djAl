@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GEMINI DECK // AI DJ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            chassis: '#07090F',
+            deck: '#0F131E',
+            surface: '#141926',
+            cyanLed: '#22D3EE',
+            violetLed: '#A855F7',
+            amberLed: '#F59E0B',
+            emeraldLed: '#10B981'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --led-primary: #22d3ee;
+      --led-secondary: #a855f7;
+      --led-accent: #10b981;
+      --underglow-opacity: 0.22;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #07090F;
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
+    }
+
+    /* Frosted Hardware Glass Cards */
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(22, 28, 43, 0.78) 0%, rgba(12, 16, 26, 0.88) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 18px 40px -12px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* Hardware Crossfader Slider */
+    input[type="range"].dj-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.45) 0%, rgba(34, 211, 238, 0.45) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"].dj-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+      border: 2px solid #0F172A;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65), 0 0 12px rgba(34, 211, 238, 0.4);
+      cursor: pointer;
+    }
+    input[type="range"].dj-fader::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+      border: 2px solid #0F172A;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65), 0 0 12px rgba(34, 211, 238, 0.4);
+      cursor: pointer;
+    }
+
+    /* Turntable Stage & 48-Diode LED Ring */
+    .turntable-stage {
+      position: relative;
+      width: min(76vw, 290px);
+      height: min(76vw, 290px);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .led-underglow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, var(--led-primary) 0%, var(--led-secondary) 52%, transparent 74%);
+      filter: blur(24px);
+      opacity: var(--underglow-opacity);
+      transition: opacity 0.4s ease, background 0.6s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .led-ring-container {
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .led-diode {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      left: 50%;
+      top: 50%;
+      margin-left: -2.5px;
+      margin-top: -2.5px;
+      background-color: #1e293b;
+      transition: background-color 0.12s linear, box-shadow 0.12s linear, opacity 0.12s linear;
+    }
+
+    /* Grooved Vinyl Platter */
+    .vinyl-platter {
+      position: relative;
+      width: 90%;
+      height: 90%;
+      border-radius: 9999px;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,0.06) 0%, transparent 62%),
+        repeating-radial-gradient(
+          circle at center,
+          #0a0c12 0px,
+          #0a0c12 2px,
+          #141824 3px,
+          #0c0f17 4px
+        );
+      border: 3px solid #1E2536;
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.85),
+        inset 0 0 18px rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      z-index: 5;
+      will-change: transform;
+    }
+
+    .vinyl-platter:active {
+      cursor: grabbing;
+    }
+
+    /* Radial Vinyl Light Reflection */
+    .vinyl-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from 35deg,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.09) 28deg,
+        transparent 62deg,
+        transparent 180deg,
+        rgba(255, 255, 255, 0.08) 210deg,
+        transparent 245deg,
+        transparent 360deg
+      );
+      pointer-events: none;
+    }
+
+    /* Strobe Dots Rim */
+    .strobe-rim {
+      position: absolute;
+      inset: 4px;
+      border-radius: 9999px;
+      border: 2px dotted rgba(148, 163, 184, 0.25);
+      pointer-events: none;
+    }
+
+    /* Inner Circular Record Label (104px) */
+    .record-label {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 3px solid #090C14;
+      box-shadow:
+        0 0 0 1.5px rgba(255, 255, 255, 0.14),
+        inset 0 0 12px rgba(0, 0, 0, 0.65);
+      background: #0F131E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* Metallic Center Spindle */
+    .spindle-hole {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #F8FAFC 0%, #94A3B8 55%, #334155 100%);
+      border: 2px solid #06080D;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    /* Pivoting S-Curved Tonearm */
+    .tonearm-assembly {
+      position: absolute;
+      top: 4px;
+      right: 2px;
+      width: 78px;
+      height: 185px;
+      transform-origin: 54px 24px;
+      transform: rotate(-24deg);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 12;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.75));
+    }
+
+    .tonearm-assembly.engaged {
+      transform: rotate(3deg);
+    }
+
+    /* Mic Recording Pulse */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: micPulse 1.35s infinite;
+      background-color: rgba(239, 68, 68, 0.22) !important;
+      border-color: rgba(239, 68, 68, 0.75) !important;
+      color: #FCA5A5 !important;
+    }
+
+    /* Custom Scrollbar for Drawers */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 19, 30, 0.5);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyanLed/30 selection:text-white">
+
+  <!-- =======================================================================
+       1. ZERO-OVERLAP STICKY HEADER (56px height, space-between, z-40)
+       ======================================================================= -->
+  <header class="sticky top-0 z-40 h-[56px] w-full bg-[#07090F]/90 backdrop-blur-xl border-b border-white/[0.08] px-3 sm:px-5 flex items-center justify-between gap-2">
+    <!-- Left Brand Badge -->
+    <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyanLed/20 to-violetLed/20 border border-cyanLed/35 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M18.5 5.5L15 9" />
+        </svg>
+      </div>
+      <span class="font-mono text-xs sm:text-sm font-extrabold tracking-[0.14em] text-white whitespace-nowrap">GEMINI DECK</span>
+    </div>
+
+    <!-- Right Compact Controls (Only Two Pills) -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Connection Status Pill -->
+      <button
+        id="statusPillBtn"
+        type="button"
+        aria-label="Spotify Connection and Devices"
+        class="h-9 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 flex items-center gap-2 transition active:scale-95"
+      >
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] shrink-0"></span>
+        <span id="statusText" class="font-mono text-[11px] font-bold tracking-wider text-slate-200 whitespace-nowrap">OFFLINE</span>
+      </button>
+
+      <!-- Settings & API Vault Button -->
+      <button
+        id="settingsBtn"
+        type="button"
+        aria-label="Settings and API Vault"
+        class="relative w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 flex items-center justify-center text-slate-200 transition active:scale-95 shrink-0"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14" />
+          <line x1="4" y1="10" x2="4" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12" y2="3" />
+          <line x1="20" y1="21" x2="20" y2="16" />
+          <line x1="20" y1="12" x2="20" y2="3" />
+          <line x1="1" y1="14" x2="7" y2="14" />
+          <line x1="9" y1="8" x2="15" y2="8" />
+          <line x1="17" y1="16" x2="23" y2="16" />
+        </svg>
+        <span id="settingsAlertDot" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amberLed border-2 border-chassis"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Hardware Chassis Container -->
+  <main class="max-w-lg mx-auto px-3 sm:px-4 pt-3 pb-10 space-y-3.5">
+
+    <!-- Dismissible Status / Error Alert Banner -->
+    <div id="alertBanner" class="hidden rounded-2xl bg-red-500/15 border border-red-500/35 px-3.5 py-2.5 flex items-start justify-between gap-2.5">
+      <div class="flex items-start gap-2 min-w-0">
+        <svg class="w-4 h-4 text-red-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <p id="alertBannerText" class="text-xs text-red-200 leading-snug break-words"></p>
+      </div>
+      <button id="closeAlertBtn" type="button" aria-label="Dismiss Alert" class="text-red-300 hover:text-white p-0.5 shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- =====================================================================
+         2. PRIMARY HERO — CONVERSATIONAL "TALK TO AI DJ" CONSOLE
+         ===================================================================== -->
+    <section class="glass-panel rounded-3xl p-3.5 sm:p-4 space-y-3">
+      <!-- Top Voice & Prompt Input Row -->
+      <div class="flex items-center gap-2">
+        <!-- Web Speech Mic Button -->
+        <button
+          id="micBtn"
+          type="button"
+          aria-label="Speak to AI DJ"
+          class="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 flex items-center justify-center text-cyanLed shrink-0 transition active:scale-95"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        </button>
+
+        <!-- High-Contrast Dark Input Box -->
+        <div class="relative flex-1 min-w-0">
+          <input
+            id="djPromptInput"
+            type="text"
+            placeholder="Talk to AI DJ... (e.g. Late night moody drive)"
+            autocomplete="off"
+            class="w-full h-11 rounded-2xl bg-[#0F131E] border border-white/15 focus:border-cyanLed px-3.5 pr-11 text-xs sm:text-sm text-[#F3F4F6] placeholder-slate-500 focus:outline-none transition"
+          />
+          <button
+            id="sendPromptBtn"
+            type="button"
+            aria-label="Send Prompt to AI DJ"
+            class="absolute right-1.5 top-1.5 w-8 h-8 rounded-xl bg-gradient-to-tr from-cyanLed to-emeraldLed text-chassis flex items-center justify-center shadow-md hover:brightness-110 transition active:scale-95"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live DJ Subtitle & Voice Control Strip -->
+      <div class="rounded-2xl bg-[#0B0E17]/90 border border-white/[0.07] px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <!-- Voice Mute / Replay Toggle -->
+          <button
+            id="voiceToggleBtn"
+            type="button"
+            aria-label="Toggle or Replay DJ Voice"
+            class="w-7 h-7 rounded-lg bg-cyanLed/15 border border-cyanLed/30 flex items-center justify-center text-cyanLed shrink-0 hover:bg-cyanLed/25 transition"
+          >
+            <svg id="voiceIconOn" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="voiceIconOff" class="w-3.5 h-3.5 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <p id="djSubtitleText" class="text-[11px] sm:text-xs text-slate-300 truncate">
+            AI DJ standing by. Tap mic or pick a vibe to spin a set.
+          </p>
+        </div>
+
+        <!-- Inline Voice Persona Selector -->
+        <select
+          id="voiceSelect"
+          aria-label="DJ Voice Persona"
+          class="h-7 rounded-lg bg-[#141926] border border-white/10 px-2 font-mono text-[10px] font-bold text-cyanLed focus:outline-none shrink-0"
+        >
+          <option value="Charon">Charon</option>
+          <option value="Fenrir">Fenrir</option>
+          <option value="Puck">Puck</option>
+          <option value="Kore">Kore</option>
+          <option value="Aoede">Aoede</option>
+        </select>
+      </div>
+
+      <!-- 4 Quick-Vibe Trigger Pills (2x2 Grid on Mobile, Vector Icons Only) -->
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          data-vibe="Curate a seamless set from my current top rotation"
+          class="vibe-pill h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-2 text-left transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4 text-amberLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span class="text-xs font-semibold text-slate-200 truncate">My Rotation</span>
+        </button>
+
+        <button
+          type="button"
+          data-vibe="Mix a moody late-night afterhours R&B and atmospheric trap session"
+          class="vibe-pill h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-2 text-left transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4 text-violetLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <span class="text-xs font-semibold text-slate-200 truncate">Afterhours</span>
+        </button>
+
+        <button
+          type="button"
+          data-vibe="Spin an instrumental deep focus and downtempo electronic mix"
+          class="vibe-pill h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-2 text-left transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4 text-cyanLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+          <span class="text-xs font-semibold text-slate-200 truncate">Deep Focus</span>
+        </button>
+
+        <button
+          type="button"
+          data-vibe="Crate dig underground gems and hidden cuts matching my taste"
+          class="vibe-pill h-10 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] flex items-center gap-2 text-left transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4 text-emeraldLed shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+          </svg>
+          <span class="text-xs font-semibold text-slate-200 truncate">Crate Dig</span>
+        </button>
+      </div>
+
+      <!-- Familiar vs Discovery Crossfader -->
+      <div class="pt-1 space-y-1.5">
+        <div class="flex items-center justify-between font-mono text-[10px] font-bold tracking-wider">
+          <span class="text-amberLed">FAMILIAR</span>
+          <span id="vibeRatioLabel" class="text-slate-300">50% FAMILIAR / 50% DISCOVERY</span>
+          <span class="text-cyanLed">DISCOVERY</span>
+        </div>
+        <input
+          id="vibeSlider"
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+          aria-label="Familiar versus Discovery Crossfader"
+          class="dj-fader"
+        />
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. INTERACTIVE VINYL TURNTABLE & ARTWORK-MATCHED 48-DIODE LED RING
+         ===================================================================== -->
+    <section class="glass-panel rounded-3xl p-4 space-y-4">
+      <!-- Top Deck Controls Bar -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <!-- LED Mode Toggle Pill -->
+          <button
+            id="ledModeBtn"
+            type="button"
+            class="h-8 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center gap-1.5 transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+            <span id="ledModeText" class="font-mono text-[10px] font-bold tracking-wider text-slate-200">ARTWORK</span>
+          </button>
+
+          <!-- Scratch Audio FX Toggle -->
+          <button
+            id="scratchAudioBtn"
+            type="button"
+            aria-label="Toggle Vinyl Scratch Audio FX"
+            class="w-8 h-8 rounded-xl bg-cyanLed/15 border border-cyanLed/35 text-cyanLed flex items-center justify-center transition active:scale-95"
+          >
+            <svg id="scratchIconOn" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+            <svg id="scratchIconOff" class="w-3.5 h-3.5 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M9 18V9" />
+              <circle cx="6" cy="18" r="3" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Deck Status Badge -->
+        <div class="h-8 px-3 rounded-xl bg-black/40 border border-white/[0.08] flex items-center">
+          <span id="deckStateBadge" class="font-mono text-[10px] font-extrabold tracking-[0.14em] text-slate-300">STANDBY</span>
+        </div>
+      </div>
+
+      <!-- Turntable Platter & 48-Diode LED Ring Stage -->
+      <div class="py-1">
+        <div id="turntableStage" class="turntable-stage">
+          <!-- Blurred Ambient Underglow -->
+          <div id="ledUnderglow" class="led-underglow"></div>
+
+          <!-- 48-Diode Circular LED Ring -->
+          <div id="ledRingContainer" class="led-ring-container"></div>
+
+          <!-- Grooved Rotating Vinyl Platter -->
+          <div id="vinylPlatter" class="vinyl-platter">
+            <div class="strobe-rim"></div>
+            <div class="vinyl-sheen"></div>
+
+            <!-- Inner Circular Record Label (104px) -->
+            <div class="record-label">
+              <img
+                id="vinylLabelArt"
+                crossorigin="anonymous"
+                alt=""
+                class="w-full h-full object-cover hidden"
+              />
+              <!-- Clean Vector GEMINI DECK Emblem when no track is loaded -->
+              <div id="vinylLabelFallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#131929] via-[#0B0F19] to-[#1A132B] p-2">
+                <svg class="w-7 h-7 text-cyanLed mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="2.5" />
+                  <path d="M18.5 5.5L15 9" />
+                </svg>
+                <span class="font-mono text-[8px] font-extrabold tracking-[0.18em] text-slate-300">GEMINI</span>
+              </div>
+            </div>
+
+            <!-- Metallic Spindle Hole -->
+            <div class="spindle-hole"></div>
+          </div>
+
+          <!-- Pivoting S-Curved Metallic Tonearm -->
+          <svg id="tonearm" class="tonearm-assembly" viewBox="0 0 80 190" fill="none">
+            <!-- Pivot Base -->
+            <circle cx="54" cy="24" r="16" fill="#181F30" stroke="#475569" stroke-width="2" />
+            <circle cx="54" cy="24" r="7" fill="#94A3B8" />
+            <!-- Counterweight -->
+            <rect x="47" y="2" width="14" height="10" rx="2" fill="#64748B" />
+            <!-- S-Curved Arm Tube -->
+            <path d="M54 32 C54 78, 30 98, 28 148" stroke="url(#armMetal)" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Headshell & Stylus Cartridge -->
+            <g transform="translate(18, 146) rotate(12)">
+              <rect x="0" y="0" width="14" height="24" rx="3" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" />
+              <circle cx="7" cy="18" r="2" fill="#22D3EE" />
+            </g>
+            <defs>
+              <linearGradient id="armMetal" x1="28" y1="32" x2="54" y2="148" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#E2E8F0" />
+                <stop offset="50%" stop-color="#94A3B8" />
+                <stop offset="100%" stop-color="#CBD5E1" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Track Metadata & Clickable Seek Scrubber -->
+      <div class="space-y-2 text-center">
+        <div class="px-2">
+          <h1 id="npTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">READY TO SPIN</h1>
+          <p id="npArtist" class="text-xs text-slate-400 truncate mt-0.5">Speak to AI DJ or tap a vibe above</p>
+        </div>
+
+        <!-- Scrubber Bar -->
+        <div class="space-y-1 pt-1">
+          <div
+            id="progressBar"
+            role="slider"
+            aria-label="Track Seek Bar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            class="w-full h-2.5 rounded-full bg-white/[0.08] overflow-hidden cursor-pointer relative"
+          >
+            <div id="progressFill" class="h-full w-0 rounded-full bg-gradient-to-r from-cyanLed to-emeraldLed transition-[width] duration-150"></div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[10px] text-slate-400">
+            <span id="timeElapsed">0:00</span>
+            <span id="timeTotal">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Button Backlit Hardware Transport Bar -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <!-- 1. Shuffle -->
+        <button
+          id="shuffleBtn"
+          type="button"
+          aria-label="Toggle Shuffle"
+          class="w-11 h-11 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 flex items-center justify-center text-slate-300 transition active:scale-95"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" y1="20" x2="21" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" y1="15" x2="21" y2="21" />
+            <line x1="4" y1="4" x2="9" y2="9" />
+          </svg>
+        </button>
+
+        <!-- 2. Previous -->
+        <button
+          id="prevBtn"
+          type="button"
+          aria-label="Previous Track"
+          class="w-12 h-12 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-white transition active:scale-95"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="19 20 9 12 19 4 19 20" />
+            <line x1="5" y1="19" x2="5" y2="5" />
+          </svg>
+        </button>
+
+        <!-- 3. Play / Pause -->
+        <button
+          id="playPauseBtn"
+          type="button"
+          aria-label="Play or Pause"
+          class="w-16 h-14 rounded-2xl bg-gradient-to-tr from-cyanLed to-emeraldLed text-chassis flex items-center justify-center shadow-[0_0_24px_rgba(34,211,238,0.35)] hover:brightness-110 transition active:scale-95"
+        >
+          <svg id="playIcon" class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <svg id="pauseIcon" class="w-6 h-6 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <!-- 4. Next -->
+        <button
+          id="nextBtn"
+          type="button"
+          aria-label="Next Track"
+          class="w-12 h-12 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-white transition active:scale-95"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4" />
+            <line x1="19" y1="5" x2="19" y2="19" />
+          </svg>
+        </button>
+
+        <!-- 5. Curated Setlist Queue Drawer -->
+        <button
+          id="queueBtn"
+          type="button"
+          aria-label="Open Curated Setlist Queue"
+          class="relative w-11 h-11 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 flex items-center justify-center text-slate-300 transition active:scale-95"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
+          </svg>
+          <span id="queueCountBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-cyanLed text-chassis font-mono text-[9px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Pill -->
+  <div
+    id="toastPill"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#141926]/95 backdrop-blur-xl border border-cyanLed/40 shadow-2xl font-mono text-xs font-bold text-white flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-200 translate-y-2"
+  >
+    <span id="toastDot" class="w-2 h-2 rounded-full bg-cyanLed"></span>
+    <span id="toastText">READY</span>
+  </div>
+
+  <!-- =======================================================================
+       5A. BOTTOM SHEET 1 — SPOTIFY CONNECT & DEVICES (#connectSheet)
+       ======================================================================= -->
+  <div id="connectSheet" class="fixed inset-0 z-50 hidden">
+    <div data-close-sheet="connectSheet" class="sheet-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="absolute bottom-0 inset-x-0 max-w-lg mx-auto rounded-t-3xl glass-panel border-t border-white/15 p-5 space-y-4 max-h-[85dvh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-emeraldLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M8 14.5c2.5-1 5.5-1 8 0" />
+            <path d="M7 11.5c3.5-1.5 7.5-1.5 11 0" />
+            <path d="M6.5 8.5c4-1.5 8.5-1.5 12.5 0" />
+          </svg>
+          <h2 class="font-mono text-xs font-extrabold tracking-wider text-white">SPOTIFY CONNECT & DEVICES</h2>
+        </div>
+        <button data-close-sheet="connectSheet" type="button" aria-label="Close Sheet" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Demo Simulation Toggle Card -->
+      <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-white">Demo Simulation Mode</p>
+          <p class="text-[11px] text-slate-400">Preview full AI DJ curation, SVG cover art & LED sync offline</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input id="demoToggle" type="checkbox" class="sr-only peer" />
+          <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-amberLed after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
+
+      <!-- Spotify OAuth PKCE Login / Disconnect -->
+      <div class="flex items-center gap-2">
+        <button
+          id="spotifyLoginBtn"
+          type="button"
+          class="flex-1 h-11 rounded-2xl bg-emeraldLed text-chassis font-mono text-xs font-extrabold tracking-wider shadow-lg shadow-emeraldLed/20 hover:brightness-110 transition active:scale-[0.98]"
+        >
+          CONNECT SPOTIFY PKCE
+        </button>
+        <button
+          id="spotifyDisconnectBtn"
+          type="button"
+          class="hidden h-11 px-4 rounded-2xl bg-red-500/15 border border-red-500/35 font-mono text-xs font-bold text-red-300 hover:bg-red-500/25 transition"
+        >
+          LOGOUT
+        </button>
+      </div>
+
+      <!-- Spotify Connect Device Selector -->
+      <div class="space-y-2">
+        <label for="deviceSelect" class="block font-mono text-[10px] font-bold tracking-wider text-slate-400">ACTIVE SPOTIFY CONNECT DEVICE</label>
+        <div class="flex items-center gap-2">
+          <select
+            id="deviceSelect"
+            class="flex-1 h-10 rounded-xl bg-[#0F131E] border border-white/15 px-3 text-xs font-mono text-white focus:outline-none"
+          >
+            <option value="">No active device detected</option>
+          </select>
+          <button
+            id="refreshDevicesBtn"
+            type="button"
+            aria-label="Refresh Devices"
+            class="w-10 h-10 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-cyanLed shrink-0 transition"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Wake Spotify App Deep-Link -->
+      <a
+        id="wakeSpotifyBtn"
+        href="spotify:"
+        class="w-full h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 flex items-center justify-center gap-2 font-mono text-[11px] font-bold text-slate-200 transition"
+      >
+        <svg class="w-3.5 h-3.5 text-emeraldLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+        <span>WAKE SPOTIFY APP (spotify:)</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       5B. BOTTOM SHEET 2 — SETTINGS, API VAULT & PYTHON RUNNER (#settingsSheet)
+       ======================================================================= -->
+  <div id="settingsSheet" class="fixed inset-0 z-50 hidden">
+    <div data-close-sheet="settingsSheet" class="sheet-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="absolute bottom-0 inset-x-0 max-w-lg mx-auto rounded-t-3xl glass-panel border-t border-white/15 p-5 space-y-4 max-h-[88dvh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <h2 class="font-mono text-xs font-extrabold tracking-wider text-white">SETTINGS & API VAULT</h2>
+        <button data-close-sheet="settingsSheet" type="button" aria-label="Close Settings" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3-Tab Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0B0E17] border border-white/[0.08]">
+        <button type="button" data-tab="credentials" class="settings-tab-btn py-2 rounded-xl bg-white/10 font-mono text-[10px] font-bold text-white transition">CREDENTIALS</button>
+        <button type="button" data-tab="trace" class="settings-tab-btn py-2 rounded-xl font-mono text-[10px] font-bold text-slate-400 hover:text-white transition">TRACE LOG</button>
+        <button type="button" data-tab="python" class="settings-tab-btn py-2 rounded-xl font-mono text-[10px] font-bold text-slate-400 hover:text-white transition">PYTHON API</button>
+      </div>
+
+      <!-- TAB 1: CREDENTIALS -->
+      <div id="tabCredentials" class="space-y-3">
+        <!-- Model Verification Pill -->
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emeraldLed/10 border border-emeraldLed/30">
+          <span class="font-mono text-[10px] font-bold text-slate-300">ACTIVE CURATION ENGINE</span>
+          <span class="font-mono text-[10px] font-extrabold text-emeraldLed">gemini-3.5-flash-lite</span>
+        </div>
+
+        <!-- Spotify Client ID -->
+        <div class="space-y-1">
+          <label for="spotifyClientIdInput" class="block font-mono text-[10px] font-bold text-slate-400">SPOTIFY CLIENT ID</label>
+          <input
+            id="spotifyClientIdInput"
+            type="text"
+            placeholder="Paste 32-char Spotify Client ID"
+            class="w-full h-10 rounded-xl bg-[#0F131E] border border-white/15 px-3 font-mono text-xs text-white focus:border-cyanLed focus:outline-none"
+          />
+        </div>
+
+        <!-- Gemini API Key with Visibility Toggle -->
+        <div class="space-y-1">
+          <label for="geminiApiKeyInput" class="block font-mono text-[10px] font-bold text-slate-400">GEMINI API KEY (AI STUDIO)</label>
+          <div class="relative">
+            <input
+              id="geminiApiKeyInput"
+              type="password"
+              placeholder="AIzaSy..."
+              class="w-full h-10 rounded-xl bg-[#0F131E] border border-white/15 px-3 pr-10 font-mono text-xs text-white focus:border-cyanLed focus:outline-none"
+            />
+            <button
+              id="toggleKeyVisBtn"
+              type="button"
+              aria-label="Toggle Gemini API Key Visibility"
+              class="absolute right-2 top-1.5 w-7 h-7 rounded-lg text-slate-400 hover:text-white flex items-center justify-center"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Exact Redirect URI Box + Copy Button -->
+        <div class="space-y-1">
+          <span class="block font-mono text-[10px] font-bold text-slate-400">EXACT SPOTIFY REDIRECT URI (COPY TO DASHBOARD)</span>
+          <div class="flex items-center gap-2">
+            <input
+              id="redirectUriDisplay"
+              type="text"
+              readonly
+              class="flex-1 h-9 rounded-xl bg-black/50 border border-white/10 px-2.5 font-mono text-[10px] text-cyanLed focus:outline-none"
+            />
+            <button
+              id="copyRedirectBtn"
+              type="button"
+              class="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/15 font-mono text-[10px] font-bold text-white shrink-0 transition"
+            >
+              COPY
+            </button>
+          </div>
+        </div>
+
+        <!-- Save Credentials Button -->
+        <button
+          id="saveCredentialsBtn"
+          type="button"
+          class="w-full h-11 rounded-2xl bg-gradient-to-r from-cyanLed to-emeraldLed text-chassis font-mono text-xs font-extrabold tracking-wider shadow-lg hover:brightness-110 transition active:scale-[0.98]"
+        >
+          SAVE CREDENTIALS
+        </button>
+      </div>
+
+      <!-- TAB 2: TRACE LOG -->
+      <div id="tabTrace" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold text-slate-400">GEMINI FUNCTION & SPOTIFY API TRACE</span>
+          <button id="clearTraceBtn" type="button" class="font-mono text-[10px] font-bold text-cyanLed hover:underline">CLEAR</button>
+        </div>
+        <div id="traceLogContainer" class="h-56 overflow-y-auto custom-scroll rounded-2xl bg-black/60 border border-white/[0.08] p-3 font-mono text-[11px] text-slate-300 space-y-1.5">
+          <div class="text-slate-500">[BOOT] GEMINI DECK initialized with gemini-3.5-flash-lite.</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PYTHON RUNNER -->
+      <div id="tabPython" class="hidden space-y-3">
+        <div class="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-white">Remote FastAPI Python Backend</p>
+              <p class="text-[11px] text-slate-400">Route AI DJ prompts to an external server.py endpoint</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="pythonBackendToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-cyanLed after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
+            </label>
+          </div>
+          <input
+            id="pythonBackendUrlInput"
+            type="text"
+            placeholder="http://127.0.0.1:8000/dj"
+            class="w-full h-9 rounded-xl bg-[#0F131E] border border-white/15 px-3 font-mono text-xs text-cyanLed focus:outline-none"
+          />
+        </div>
+
+        <button
+          id="downloadServerPyBtn"
+          type="button"
+          class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 font-mono text-xs font-extrabold text-white flex items-center justify-center gap-2 transition"
+        >
+          <svg class="w-4 h-4 text-cyanLed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>DOWNLOAD server.py</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       5C. BOTTOM SHEET 3 — CURATED SETLIST QUEUE (#queueSheet)
+       ======================================================================= -->
+  <div id="queueSheet" class="fixed inset-0 z-50 hidden">
+    <div data-close-sheet="queueSheet" class="sheet-backdrop absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="absolute bottom-0 inset-x-0 max-w-lg mx-auto rounded-t-3xl glass-panel border-t border-white/15 p-5 space-y-3.5 max-h-[82dvh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="queuePlaylistTitle" class="font-mono text-xs font-extrabold tracking-wider text-white">CURATED SETLIST QUEUE</h2>
+          <p id="queuePlaylistSub" class="text-[11px] text-slate-400">Tracks queued by Gemini AI DJ</p>
+        </div>
+        <button data-close-sheet="queueSheet" type="button" aria-label="Close Queue" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="queueListContainer" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1">
+        <div class="py-10 text-center text-xs text-slate-500">
+          No setlist generated yet. Ask the AI DJ to curate a mix.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // =====================================================================
+      // 1. CONSTANTS, STORAGE KEYS & MODEL MIGRATION
+      // =====================================================================
+      const ENFORCED_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+      const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${ENFORCED_GEMINI_MODEL}:generateContent`;
+
+      const STORAGE = {
+        CLIENT_ID: 'gdj_spotify_client_id',
+        GEMINI_KEY: 'gdj_gemini_api_key',
+        GEMINI_MODEL: 'gdj_gemini_model',
+        VOICE: 'gdj_voice_persona',
+        VOICE_MUTED: 'gdj_voice_muted',
+        LED_MODE: 'gdj_led_mode',
+        SCRATCH_FX: 'gdj_scratch_fx',
+        DEMO_MODE: 'gdj_demo_mode',
+        PYTHON_ENABLED: 'gdj_python_enabled',
+        PYTHON_URL: 'gdj_python_url',
+        ACCESS_TOKEN: 'gdj_sp_access_token',
+        REFRESH_TOKEN: 'gdj_sp_refresh_token',
+        TOKEN_EXPIRY: 'gdj_sp_token_expiry',
+        PKCE_VERIFIER: 'gdj_sp_pkce_verifier'
+      };
+
+      // Automatically migrate any cached deprecated gemini-2.5-flash model string
+      const cachedModel = localStorage.getItem(STORAGE.GEMINI_MODEL);
+      if (!cachedModel || cachedModel !== ENFORCED_GEMINI_MODEL) {
+        localStorage.setItem(STORAGE.GEMINI_MODEL, ENFORCED_GEMINI_MODEL);
+      }
+
+      const SPOTIFY_SCOPES = [
+        'user-top-read',
+        'user-read-recently-played',
+        'user-read-playback-state',
+        'user-modify-playback-state',
+        'playlist-modify-private',
+        'playlist-modify-public'
+      ].join(' ');
+
+      const LED_MODES = ['ARTWORK', 'SPECTRUM', 'CYAN-VIOLET', 'AMBER', 'OFF'];
+
+      // =====================================================================
+      // 2. RICH DEMO TRACK CATALOG WITH CUSTOM VECTOR SVG ARTWORK
+      // =====================================================================
+      function makeSvgCover(bg1, bg2, accent, ringColor, label) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="300" height="300" fill="url(#g)"/>
+          <circle cx="150" cy="150" r="108" fill="none" stroke="${ringColor}" stroke-width="6" stroke-opacity="0.45"/>
+          <circle cx="150" cy="150" r="72" fill="${accent}" fill-opacity="0.28"/>
+          <polygon points="150,78 212,186 88,186" fill="none" stroke="${accent}" stroke-width="5"/>
+          <text x="150" y="256" font-family="monospace" font-size="18" font-weight="bold" fill="#F8FAFC" text-anchor="middle" letter-spacing="4">${label}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const DEMO_TRACKS = [
+        {
+          uri: 'spotify:track:demo01',
+          name: 'Midnight Telemetry',
+          artist: 'Kiasmos & Rival Consoles',
+          durationMs: 214000,
+          palette: { primary: '#22D3EE', secondary: '#0284C7', accent: '#38BDF8' },
+          cover: makeSvgCover('#082F49', '#0F172A', '#22D3EE', '#38BDF8', 'TELEMETRY')
+        },
+        {
+          uri: 'spotify:track:demo02',
+          name: 'Velvet Afterhours',
+          artist: 'Kaytranada ft. Anderson .Paak',
+          durationMs: 198000,
+          palette: { primary: '#A855F7', secondary: '#EC4899', accent: '#F472B6' },
+          cover: makeSvgCover('#3B0764', '#1E1B4B', '#EC4899', '#A855F7', 'AFTERHOURS')
+        },
+        {
+          uri: 'spotify:track:demo03',
+          name: 'Solaris Drift',
+          artist: 'Tycho & Boards of Canada',
+          durationMs: 232000,
+          palette: { primary: '#F59E0B', secondary: '#EA580C', accent: '#FBBF24' },
+          cover: makeSvgCover('#451A03', '#1C1917', '#F59E0B', '#FB923C', 'SOLARIS')
+        },
+        {
+          uri: 'spotify:track:demo04',
+          name: 'Emerald Subbass',
+          artist: 'Fred again.. & Floating Points',
+          durationMs: 205000,
+          palette: { primary: '#10B981', secondary: '#059669', accent: '#34D399' },
+          cover: makeSvgCover('#022C22', '#090D16', '#10B981', '#34D399', 'SUBBASS')
+        },
+        {
+          uri: 'spotify:track:demo05',
+          name: 'Neon Boulevard',
+          artist: 'The Weeknd & Gesaffelstein',
+          durationMs: 221000,
+          palette: { primary: '#F43F5E', secondary: '#8B5CF6', accent: '#FB7185' },
+          cover: makeSvgCover('#4C0519', '#1E1B4B', '#F43F5E', '#A78BFA', 'BOULEVARD')
+        },
+        {
+          uri: 'spotify:track:demo06',
+          name: 'Obsidian Pulse',
+          artist: 'Bicep & Overmono',
+          durationMs: 246000,
+          palette: { primary: '#38BDF8', secondary: '#6366F1', accent: '#818CF8' },
+          cover: makeSvgCover('#172554', '#090D16', '#38BDF8', '#818CF8', 'OBSIDIAN')
+        }
+      ];
+
+      // =====================================================================
+      // 3. RUNTIME APPLICATION STATE
+      // =====================================================================
+      const state = {
+        demoMode: localStorage.getItem(STORAGE.DEMO_MODE) === 'true',
+        isPlaying: false,
+        isSpeaking: false,
+        isScratching: false,
+        shuffle: false,
+        ledModeIdx: Math.max(0, LED_MODES.indexOf(localStorage.getItem(STORAGE.LED_MODE) || 'ARTWORK')),
+        scratchFxEnabled: localStorage.getItem(STORAGE.SCRATCH_FX) !== 'false',
+        voiceMuted: localStorage.getItem(STORAGE.VOICE_MUTED) === 'true',
+        lastDjScript: 'Welcome to Gemini Deck. Ready when you are.',
+        platterAngle: 0,
+        lastDragAngle: 0,
+        progressMs: 0,
+        durationMs: 0,
+        currentTrack: null,
+        queue: [],
+        queueIndex: -1,
+        artworkPalette: { primary: '#22D3EE', secondary: '#A855F7', accent: '#10B981' },
+        audioCtx: null,
+        activeTtsAudio: null
+      };
+
+      // =====================================================================
+      // 4. DOM ELEMENT REFERENCES (STRICTLY BOUND ON DOMContentLoaded)
+      // =====================================================================
+      const dom = {
+        statusPillBtn: document.getElementById('statusPillBtn'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        settingsAlertDot: document.getElementById('settingsAlertDot'),
+
+        alertBanner: document.getElementById('alertBanner'),
+        alertBannerText: document.getElementById('alertBannerText'),
+        closeAlertBtn: document.getElementById('closeAlertBtn'),
+
+        micBtn: document.getElementById('micBtn'),
+        djPromptInput: document.getElementById('djPromptInput'),
+        sendPromptBtn: document.getElementById('sendPromptBtn'),
+        voiceToggleBtn: document.getElementById('voiceToggleBtn'),
+        voiceIconOn: document.getElementById('voiceIconOn'),
+        voiceIconOff: document.getElementById('voiceIconOff'),
+        djSubtitleText: document.getElementById('djSubtitleText'),
+        voiceSelect: document.getElementById('voiceSelect'),
+        vibePills: document.querySelectorAll('.vibe-pill'),
+        vibeSlider: document.getElementById('vibeSlider'),
+        vibeRatioLabel: document.getElementById('vibeRatioLabel'),
+
+        ledModeBtn: document.getElementById('ledModeBtn'),
+        ledModeText: document.getElementById('ledModeText'),
+        scratchAudioBtn: document.getElementById('scratchAudioBtn'),
+        scratchIconOn: document.getElementById('scratchIconOn'),
+        scratchIconOff: document.getElementById('scratchIconOff'),
+        deckStateBadge: document.getElementById('deckStateBadge'),
+
+        turntableStage: document.getElementById('turntableStage'),
+        ledUnderglow: document.getElementById('ledUnderglow'),
+        ledRingContainer: document.getElementById('ledRingContainer'),
+        vinylPlatter: document.getElementById('vinylPlatter'),
+        vinylLabelArt: document.getElementById('vinylLabelArt'),
+        vinylLabelFallback: document.getElementById('vinylLabelFallback'),
+        tonearm: document.getElementById('tonearm'),
+
+        npTitle: document.getElementById('npTitle'),
+        npArtist: document.getElementById('npArtist'),
+        progressBar: document.getElementById('progressBar'),
+        progressFill: document.getElementById('progressFill'),
+        timeElapsed: document.getElementById('timeElapsed'),
+        timeTotal: document.getElementById('timeTotal'),
+
+        shuffleBtn: document.getElementById('shuffleBtn'),
+        prevBtn: document.getElementById('prevBtn'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playIcon: document.getElementById('playIcon'),
+        pauseIcon: document.getElementById('pauseIcon'),
+        nextBtn: document.getElementById('nextBtn'),
+        queueBtn: document.getElementById('queueBtn'),
+        queueCountBadge: document.getElementById('queueCountBadge'),
+
+        toastPill: document.getElementById('toastPill'),
+        toastDot: document.getElementById('toastDot'),
+        toastText: document.getElementById('toastText'),
+
+        // Sheets & Sheet Controls
+        connectSheet: document.getElementById('connectSheet'),
+        demoToggle: document.getElementById('demoToggle'),
+        spotifyLoginBtn: document.getElementById('spotifyLoginBtn'),
+        spotifyDisconnectBtn: document.getElementById('spotifyDisconnectBtn'),
+        deviceSelect: document.getElementById('deviceSelect'),
+        refreshDevicesBtn: document.getElementById('refreshDevicesBtn'),
+
+        settingsSheet: document.getElementById('settingsSheet'),
+        tabBtns: document.querySelectorAll('.settings-tab-btn'),
+        tabCredentials: document.getElementById('tabCredentials'),
+        tabTrace: document.getElementById('tabTrace'),
+        tabPython: document.getElementById('tabPython'),
+        spotifyClientIdInput: document.getElementById('spotifyClientIdInput'),
+        geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+        toggleKeyVisBtn: document.getElementById('toggleKeyVisBtn'),
+        redirectUriDisplay: document.getElementById('redirectUriDisplay'),
+        copyRedirectBtn: document.getElementById('copyRedirectBtn'),
+        saveCredentialsBtn: document.getElementById('saveCredentialsBtn'),
+        traceLogContainer: document.getElementById('traceLogContainer'),
+        clearTraceBtn: document.getElementById('clearTraceBtn'),
+        pythonBackendToggle: document.getElementById('pythonBackendToggle'),
+        pythonBackendUrlInput: document.getElementById('pythonBackendUrlInput'),
+        downloadServerPyBtn: document.getElementById('downloadServerPyBtn'),
+
+        queueSheet: document.getElementById('queueSheet'),
+        queuePlaylistTitle: document.getElementById('queuePlaylistTitle'),
+        queuePlaylistSub: document.getElementById('queuePlaylistSub'),
+        queueListContainer: document.getElementById('queueListContainer')
+      };
+
+      // =====================================================================
+      // 5. UTILITY HELPERS (TOAST, TRACE LOG, SHEETS, TIME FORMAT)
+      // =====================================================================
+      let toastTimer = null;
+      function showToast(message, tone = 'cyan') {
+        const colors = {
+          cyan: '#22D3EE',
+          emerald: '#10B981',
+          amber: '#F59E0B',
+          red: '#EF4444'
+        };
+        dom.toastDot.style.backgroundColor = colors[tone] || colors.cyan;
+        dom.toastText.textContent = message;
+        dom.toastPill.classList.remove('opacity-0', 'translate-y-2');
+        dom.toastPill.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toastPill.classList.add('opacity-0', 'translate-y-2');
+          dom.toastPill.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      function showBanner(msg) {
+        dom.alertBannerText.textContent = msg;
+        dom.alertBanner.classList.remove('hidden');
+      }
+
+      function hideBanner() {
+        dom.alertBanner.classList.add('hidden');
+      }
+
+      function appendTrace(tag, message, tone = 'slate') {
+        const toneClasses = {
+          cyan: 'text-cyanLed',
+          emerald: 'text-emeraldLed',
+          amber: 'text-amberLed',
+          red: 'text-red-400',
+          slate: 'text-slate-300'
+        };
+        const now = new Date().toTimeString().split(' ')[0];
+        const line = document.createElement('div');
+        line.className = `${toneClasses[tone] || toneClasses.slate} break-words`;
+        line.textContent = `[${now}] [${tag}] ${message}`;
+        dom.traceLogContainer.appendChild(line);
+        dom.traceLogContainer.scrollTop = dom.traceLogContainer.scrollHeight;
+      }
+
+      function formatMs(ms) {
+        if (!ms || ms < 0) return '0:00';
+        const totalSec = Math.floor(ms / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      }
+
+      function openSheet(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      }
+
+      function closeSheet(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      // =====================================================================
+      // 6. 48-DIODE LED RING & CANVAS ARTWORK COLOR EXTRACTOR
+      // =====================================================================
+      const DIODE_COUNT = 48;
+      const diodes = [];
+
+      function buildLedRing() {
+        dom.ledRingContainer.innerHTML = '';
+        diodes.length = 0;
+        const radiusPct = 49.2;
+        for (let i = 0; i < DIODE_COUNT; i++) {
+          const angleRad = (i / DIODE_COUNT) * Math.PI * 2 - Math.PI / 2;
+          const x = 50 + radiusPct * Math.cos(angleRad);
+          const y = 50 + radiusPct * Math.sin(angleRad);
+          const dot = document.createElement('span');
+          dot.className = 'led-diode';
+          dot.style.left = `${x}%`;
+          dot.style.top = `${y}%`;
+          dot.style.marginLeft = '-2.5px';
+          dot.style.marginTop = '-2.5px';
+          dom.ledRingContainer.appendChild(dot);
+          diodes.push(dot);
+        }
+      }
+
+      function hashColorPalette(seedStr) {
+        let hash = 0;
+        for (let i = 0; i < seedStr.length; i++) {
+          hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const h1 = Math.abs(hash) % 360;
+        const h2 = (h1 + 48) % 360;
+        const h3 = (h1 + 195) % 360;
+        return {
+          primary: `hsl(${h1}, 88%, 58%)`,
+          secondary: `hsl(${h2}, 82%, 52%)`,
+          accent: `hsl(${h3}, 90%, 62%)`
+        };
+      }
+
+      function sampleArtworkColors(imgEl, titleFallback, explicitPalette = null) {
+        if (explicitPalette) {
+          state.artworkPalette = explicitPalette;
+          applyUnderglowPalette();
+          return;
+        }
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          canvas.width = 32;
+          canvas.height = 32;
+          ctx.drawImage(imgEl, 0, 0, 32, 32);
+          const data = ctx.getImageData(0, 0, 32, 32).data;
+
+          let rSum = 0, gSum = 0, bSum = 0, count = 0;
+          let maxSat = -1, vividR = 34, vividG = 211, vividB = 238;
+
+          for (let i = 0; i < data.length; i += 16) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            if (max < 28) continue; // skip near-black pixels
+            rSum += r;
+            gSum += g;
+            bSum += b;
+            count++;
+
+            const sat = max === 0 ? 0 : (max - min) / max;
+            if (sat > maxSat && max > 70) {
+              maxSat = sat;
+              vividR = r;
+              vividG = g;
+              vividB = b;
+            }
+          }
+
+          if (count > 0) {
+            const avgR = Math.round(rSum / count);
+            const avgG = Math.round(gSum / count);
+            const avgB = Math.round(bSum / count);
+            state.artworkPalette = {
+              primary: `rgb(${vividR}, ${vividG}, ${vividB})`,
+              secondary: `rgb(${avgR}, ${avgG}, ${avgB})`,
+              accent: `rgb(${Math.min(255, vividR + 35)}, ${Math.min(255, vividG + 35)}, ${Math.min(255, vividB + 35)})`
+            };
+            applyUnderglowPalette();
+            return;
+          }
+        } catch (_) {
+          // Cross-origin canvas taint fallback
+        }
+        state.artworkPalette = hashColorPalette(titleFallback || 'GEMINI');
+        applyUnderglowPalette();
+      }
+
+      function applyUnderglowPalette() {
+        const mode = LED_MODES[state.ledModeIdx];
+        if (mode === 'OFF') {
+          document.documentElement.style.setProperty('--underglow-opacity', '0');
+          return;
+        }
+        if (mode === 'CYAN-VIOLET') {
+          document.documentElement.style.setProperty('--led-primary', '#22D3EE');
+          document.documentElement.style.setProperty('--led-secondary', '#A855F7');
+        } else if (mode === 'AMBER') {
+          document.documentElement.style.setProperty('--led-primary', '#F59E0B');
+          document.documentElement.style.setProperty('--led-secondary', '#EA580C');
+        } else {
+          document.documentElement.style.setProperty('--led-primary', state.artworkPalette.primary);
+          document.documentElement.style.setProperty('--led-secondary', state.artworkPalette.secondary);
+        }
+        const opacity = state.isSpeaking ? '0.48' : state.isPlaying ? '0.36' : '0.16';
+        document.documentElement.style.setProperty('--underglow-opacity', opacity);
+      }
+
+      // =====================================================================
+      // 7. WEB AUDIO API VINYL SCRATCH SYNTHESIS
+      // =====================================================================
+      function ensureAudioCtx() {
+        if (!state.audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            state.audioCtx = new AudioContextClass();
+          }
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playScratchBurst(angularVelocity) {
+        if (!state.scratchFxEnabled) return;
+        ensureAudioCtx();
+        if (!state.audioCtx) return;
+
+        const ctx = state.audioCtx;
+        const now = ctx.currentTime;
+        const speed = Math.min(2.5, Math.abs(angularVelocity) * 14);
+        if (speed < 0.08) return;
+
+        const bufferSize = Math.floor(ctx.sampleRate * 0.045);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(650 + speed * 950, now);
+        filter.Q.setValueAtTime(4.5, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(Math.min(0.18, speed * 0.07), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      // =====================================================================
+      // 8. TURNTABLE ANIMATION LOOP & TOUCH/MOUSE SCRATCH PHYSICS
+      // =====================================================================
+      let lastFrameTime = performance.now();
+
+      function renderAnimationFrame(now) {
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        // Rotate vinyl platter at 33 1/3 RPM (200 deg/sec) when playing and not manually scratching
+        if (state.isPlaying && !state.isScratching) {
+          state.platterAngle = (state.platterAngle + 200 * dt) % 360;
+          dom.vinylPlatter.style.transform = `rotate(${state.platterAngle.toFixed(2)}deg)`;
+
+          if (state.durationMs > 0) {
+            state.progressMs = Math.min(state.durationMs, state.progressMs + dt * 1000);
+            updateScrubberUI();
+            if (state.demoMode && state.progressMs >= state.durationMs) {
+              stepDemoQueue(1);
+            }
+          }
+        }
+
+        // Animate 48-diode circular LED strip
+        const mode = LED_MODES[state.ledModeIdx];
+        const t = now * 0.004;
+
+        for (let i = 0; i < DIODE_COUNT; i++) {
+          const diode = diodes[i];
+          if (!diode) continue;
+
+          if (mode === 'OFF') {
+            diode.style.backgroundColor = '#111622';
+            diode.style.boxShadow = 'none';
+            diode.style.opacity = '0.35';
+            continue;
+          }
+
+          let color = state.artworkPalette.primary;
+          let brightness = 0.28;
+
+          if (state.isSpeaking) {
+            // Cyan-violet vocal wave while AI DJ speaks
+            const wave = Math.sin(i * 0.4 + t * 3.5) * 0.5 + 0.5;
+            color = i % 2 === 0 ? '#22D3EE' : '#A855F7';
+            brightness = 0.35 + wave * 0.65;
+          } else if (state.isPlaying || state.isScratching) {
+            const phase = (i / DIODE_COUNT) * Math.PI * 4 - t * 2.2;
+            const pulse = Math.sin(phase) * 0.5 + 0.5;
+            brightness = 0.32 + pulse * 0.68;
+
+            if (mode === 'SPECTRUM') {
+              const hue = (i * (360 / DIODE_COUNT) + now * 0.08) % 360;
+              color = `hsl(${hue.toFixed(0)}, 90%, 58%)`;
+            } else if (mode === 'CYAN-VIOLET') {
+              color = pulse > 0.5 ? '#22D3EE' : '#A855F7';
+            } else if (mode === 'AMBER') {
+              color = pulse > 0.5 ? '#F59E0B' : '#EA580C';
+            } else {
+              // ARTWORK mode
+              color = pulse > 0.62 ? state.artworkPalette.accent : pulse > 0.3 ? state.artworkPalette.primary : state.artworkPalette.secondary;
+            }
+          } else {
+            // Dim standby ember
+            const idleWave = Math.sin(i * 0.25 + t * 0.6) * 0.5 + 0.5;
+            brightness = 0.16 + idleWave * 0.18;
+            color = mode === 'AMBER' ? '#F59E0B' : mode === 'CYAN-VIOLET' ? '#22D3EE' : state.artworkPalette.primary;
+          }
+
+          diode.style.backgroundColor = color;
+          diode.style.opacity = brightness.toFixed(2);
+          diode.style.boxShadow = brightness > 0.55 ? `0 0 8px ${color}` : 'none';
+        }
+
+        requestAnimationFrame(renderAnimationFrame);
+      }
+
+      function setupScratchPhysics() {
+        function getPointerAngle(clientX, clientY) {
+          const rect = dom.vinylPlatter.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          return Math.atan2(clientY - cy, clientX - cx);
+        }
+
+        function onPointerDown(clientX, clientY) {
+          state.isScratching = true;
+          state.lastDragAngle = getPointerAngle(clientX, clientY);
+          updateDeckBadge();
+        }
+
+        function onPointerMove(clientX, clientY) {
+          if (!state.isScratching) return;
+          const angle = getPointerAngle(clientX, clientY);
+          let delta = angle - state.lastDragAngle;
+          if (delta > Math.PI) delta -= Math.PI * 2;
+          if (delta < -Math.PI) delta += Math.PI * 2;
+          state.lastDragAngle = angle;
+
+          const deltaDeg = (delta * 180) / Math.PI;
+          state.platterAngle = (state.platterAngle + deltaDeg) % 360;
+          dom.vinylPlatter.style.transform = `rotate(${state.platterAngle.toFixed(2)}deg)`;
+          playScratchBurst(delta);
+
+          if (state.durationMs > 0) {
+            // 1 full rotation = 12 seconds scrub
+            const scrubMs = (deltaDeg / 360) * 12000;
+            state.progressMs = Math.max(0, Math.min(state.durationMs, state.progressMs + scrubMs));
+            updateScrubberUI();
+          }
+        }
+
+        async function onPointerUp() {
+          if (!state.isScratching) return;
+          state.isScratching = false;
+          updateDeckBadge();
+
+          if (!state.demoMode && localStorage.getItem(STORAGE.ACCESS_TOKEN) && state.durationMs > 0) {
+            try {
+              await spotifyApi('PUT', `/me/player/seek?position_ms=${Math.floor(state.progressMs)}`);
+              appendTrace('SEEK', `Scrubbed to ${formatMs(state.progressMs)}`, 'cyan');
+            } catch (err) {
+              appendTrace('SEEK_ERR', err.message, 'red');
+            }
+          }
+        }
+
+        dom.vinylPlatter.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          onPointerDown(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', () => onPointerUp());
+
+        dom.vinylPlatter.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) {
+            onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (state.isScratching && e.touches.length > 0) {
+            onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', () => onPointerUp());
+      }
+
+      // =====================================================================
+      // 9. DECK UI SYNC (PLAYING STATE, TONEARM, ARTWORK, SCRUBBER)
+      // =====================================================================
+      function updateDeckBadge() {
+        if (state.isScratching) {
+          dom.deckStateBadge.textContent = 'SCRATCHING';
+          dom.deckStateBadge.className = 'font-mono text-[10px] font-extrabold tracking-[0.14em] text-amberLed';
+        } else if (state.isSpeaking) {
+          dom.deckStateBadge.textContent = 'DJ SPEAKING';
+          dom.deckStateBadge.className = 'font-mono text-[10px] font-extrabold tracking-[0.14em] text-cyanLed';
+        } else if (state.isPlaying) {
+          dom.deckStateBadge.textContent = 'SPINNING';
+          dom.deckStateBadge.className = 'font-mono text-[10px] font-extrabold tracking-[0.14em] text-emeraldLed';
+        } else {
+          dom.deckStateBadge.textContent = 'STANDBY';
+          dom.deckStateBadge.className = 'font-mono text-[10px] font-extrabold tracking-[0.14em] text-slate-300';
+        }
+      }
+
+      function setPlayingState(playing) {
+        state.isPlaying = Boolean(playing);
+        if (state.isPlaying) {
+          dom.playIcon.classList.add('hidden');
+          dom.pauseIcon.classList.remove('hidden');
+          dom.tonearm.classList.add('engaged');
+        } else {
+          dom.playIcon.classList.remove('hidden');
+          dom.pauseIcon.classList.add('hidden');
+          dom.tonearm.classList.remove('engaged');
+        }
+        updateDeckBadge();
+        applyUnderglowPalette();
+      }
+
+      function updateScrubberUI() {
+        const pct = state.durationMs > 0 ? Math.min(100, (state.progressMs / state.durationMs) * 100) : 0;
+        dom.progressFill.style.width = `${pct.toFixed(1)}%`;
+        dom.progressBar.setAttribute('aria-valuenow', Math.round(pct));
+        dom.timeElapsed.textContent = formatMs(state.progressMs);
+        dom.timeTotal.textContent = formatMs(state.durationMs);
+      }
+
+      function loadTrackOnDeck(track, autoPlay = true) {
+        state.currentTrack = track;
+        dom.npTitle.textContent = track.name || 'UNKNOWN TRACK';
+        dom.npArtist.textContent = track.artist || 'UNKNOWN ARTIST';
+        state.progressMs = track.progressMs || 0;
+        state.durationMs = track.durationMs || 200000;
+        updateScrubberUI();
+
+        if (track.cover) {
+          dom.vinylLabelArt.onload = () => {
+            dom.vinylLabelArt.classList.remove('hidden');
+            dom.vinylLabelFallback.classList.add('hidden');
+            sampleArtworkColors(dom.vinylLabelArt, track.name, track.palette || null);
+          };
+          dom.vinylLabelArt.onerror = () => {
+            dom.vinylLabelArt.classList.add('hidden');
+            dom.vinylLabelFallback.classList.remove('hidden');
+            state.artworkPalette = track.palette || hashColorPalette(track.name);
+            applyUnderglowPalette();
+          };
+          dom.vinylLabelArt.src = track.cover;
+          if (dom.vinylLabelArt.complete && dom.vinylLabelArt.naturalWidth > 0) {
+            dom.vinylLabelArt.classList.remove('hidden');
+            dom.vinylLabelFallback.classList.add('hidden');
+            sampleArtworkColors(dom.vinylLabelArt, track.name, track.palette || null);
+          }
+        } else {
+          dom.vinylLabelArt.classList.add('hidden');
+          dom.vinylLabelArt.removeAttribute('src');
+          dom.vinylLabelFallback.classList.remove('hidden');
+          state.artworkPalette = track.palette || hashColorPalette(track.name);
+          applyUnderglowPalette();
+        }
+
+        setPlayingState(autoPlay);
+        renderQueueDrawer();
+      }
+
+      function renderQueueDrawer(title = null, subtitle = null) {
+        if (title) dom.queuePlaylistTitle.textContent = title.toUpperCase();
+        if (subtitle) dom.queuePlaylistSub.textContent = subtitle;
+
+        if (state.queue.length > 0) {
+          dom.queueCountBadge.textContent = String(state.queue.length);
+          dom.queueCountBadge.classList.remove('hidden');
+        } else {
+          dom.queueCountBadge.classList.add('hidden');
+          dom.queueListContainer.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">No setlist generated yet. Ask the AI DJ to curate a mix.</div>`;
+          return;
+        }
+
+        dom.queueListContainer.innerHTML = '';
+        state.queue.forEach((item, idx) => {
+          const isCurrent = state.currentTrack && state.currentTrack.uri === item.uri;
+          const row = document.createElement('div');
+          row.className = `p-2.5 rounded-2xl border flex items-center justify-between gap-2.5 ${
+            isCurrent ? 'bg-cyanLed/10 border-cyanLed/40' : 'bg-white/[0.03] border-white/[0.08]'
+          }`;
+
+          const thumbHtml = item.cover
+            ? `<img src="${item.cover}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0 bg-slate-900" />`
+            : `<div class="w-10 h-10 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-center shrink-0 text-cyanLed font-mono text-xs font-bold">${idx + 1}</div>`;
+
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              ${thumbHtml}
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-white truncate">${item.name}</p>
+                <p class="text-[11px] text-slate-400 truncate">${item.artist}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="queue" data-idx="${idx}" class="px-2.5 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.15] font-mono text-[10px] font-bold text-slate-200 transition">+ QUEUE</button>
+              <button type="button" data-action="play" data-idx="${idx}" class="px-2.5 py-1.5 rounded-xl bg-cyanLed text-chassis font-mono text-[10px] font-extrabold transition">PLAY</button>
+            </div>
+          `;
+          dom.queueListContainer.appendChild(row);
+        });
+      }
+
+      // =====================================================================
+      // 10. GEMINI TTS VOICE SYNTHESIS (24kHz PCM -> WAV HEADER + SPEECH FALLBACK)
+      // =====================================================================
+      function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+        const raw = atob(base64Pcm);
+        const pcmLength = raw.length;
+        const buffer = new ArrayBuffer(44 + pcmLength);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + pcmLength, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true); // Subchunk1Size (PCM)
+        view.setUint16(20, 1, true);  // AudioFormat (1 = PCM)
+        view.setUint16(22, 1, true);  // NumChannels (1 = Mono)
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true); // ByteRate
+        view.setUint16(32, 2, true);  // BlockAlign
+        view.setUint16(34, 16, true); // BitsPerSample
+        writeStr(36, 'data');
+        view.setUint32(40, pcmLength, true);
+
+        const bytes = new Uint8Array(buffer, 44);
+        for (let i = 0; i < pcmLength; i++) {
+          bytes[i] = raw.charCodeAt(i);
+        }
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
+      }
+
+      async function speakDjIntro(scriptText) {
+        state.lastDjScript = scriptText;
+        dom.djSubtitleText.textContent = scriptText;
+
+        if (state.voiceMuted || !scriptText) {
+          return;
+        }
+
+        if (state.activeTtsAudio) {
+          state.activeTtsAudio.pause();
+          state.activeTtsAudio = null;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+
+        state.isSpeaking = true;
+        updateDeckBadge();
+        applyUnderglowPalette();
+
+        const apiKey = localStorage.getItem(STORAGE.GEMINI_KEY) || '';
+        const voiceName = dom.voiceSelect.value || 'Charon';
+
+        // Attempt Gemini Native TTS first when API key is configured
+        if (apiKey) {
+          try {
+            const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(ttsUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `Speak like a smooth, charismatic late-night radio DJ introducing a music set: ${scriptText}` }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName }
+                    }
+                  }
+                }
+              })
+            });
+
+            if (resp.ok) {
+              const data = await resp.json();
+              const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+              if (inlineData && inlineData.data) {
+                const wavUrl = pcmBase64ToWavUrl(inlineData.data, 24000);
+                await new Promise((resolve) => {
+                  const audio = new Audio(wavUrl);
+                  state.activeTtsAudio = audio;
+                  audio.onended = () => {
+                    URL.revokeObjectURL(wavUrl);
+                    resolve();
+                  };
+                  audio.onerror = () => resolve();
+                  audio.play().catch(() => resolve());
+                });
+                state.isSpeaking = false;
+                updateDeckBadge();
+                applyUnderglowPalette();
+                return;
+              }
+            }
+          } catch (_) {
+            // Fall through to browser Web Speech API synthesis
+          }
+        }
+
+        // Browser Web Speech Synthesis fallback
+        await new Promise((resolve) => {
+          if (!('speechSynthesis' in window)) {
+            setTimeout(resolve, 1400);
+            return;
+          }
+          const utter = new SpeechSynthesisUtterance(scriptText);
+          utter.rate = 1.02;
+          utter.pitch = voiceName === 'Charon' || voiceName === 'Fenrir' ? 0.88 : 1.05;
+          utter.onend = () => resolve();
+          utter.onerror = () => resolve();
+          window.speechSynthesis.speak(utter);
+          setTimeout(resolve, 9000); // safety timeout
+        });
+
+        state.isSpeaking = false;
+        updateDeckBadge();
+        applyUnderglowPalette();
+      }
+
+      // =====================================================================
+      // 11. SPOTIFY OAUTH 2.0 PKCE & WEB API CLIENT
+      // =====================================================================
+      function getRedirectUri() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      function generateRandomString(len) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+        const array = new Uint8Array(len);
+        crypto.getRandomValues(array);
+        return Array.from(array, (x) => chars[x % chars.length]).join('');
+      }
+
+      async function sha256Base64Url(plain) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(plain);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return btoa(String.fromCharCode(...new Uint8Array(digest)))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+      }
+
+      async function initiateSpotifyPKCE() {
+        const clientId = (localStorage.getItem(STORAGE.CLIENT_ID) || dom.spotifyClientIdInput.value).trim();
+        if (!clientId) {
+          showToast('ENTER SPOTIFY CLIENT ID FIRST', 'amber');
+          closeSheet('connectSheet');
+          openSheet('settingsSheet');
+          return;
+        }
+        localStorage.setItem(STORAGE.CLIENT_ID, clientId);
+
+        const verifier = generateRandomString(64);
+        const challenge = await sha256Base64Url(verifier);
+        localStorage.setItem(STORAGE.PKCE_VERIFIER, verifier);
+
+        const params = new URLSearchParams({
+          client_id: clientId,
+          response_type: 'code',
+          redirect_uri: getRedirectUri(),
+          scope: SPOTIFY_SCOPES,
+          code_challenge_method: 'S256',
+          code_challenge: challenge
+        });
+
+        window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+      }
+
+      async function exchangeCodeForToken(code) {
+        const clientId = localStorage.getItem(STORAGE.CLIENT_ID);
+        const verifier = localStorage.getItem(STORAGE.PKCE_VERIFIER);
+        if (!clientId || !verifier) return;
+
+        try {
+          const resp = await fetch('https://accounts.spotify.com/api/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: clientId,
+              grant_type: 'authorization_code',
+              code,
+              redirect_uri: getRedirectUri(),
+              code_verifier: verifier
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error_description || data.error || 'Token exchange failed');
+
+          localStorage.setItem(STORAGE.ACCESS_TOKEN, data.access_token);
+          if (data.refresh_token) localStorage.setItem(STORAGE.REFRESH_TOKEN, data.refresh_token);
+          localStorage.setItem(STORAGE.TOKEN_EXPIRY, String(Date.now() + data.expires_in * 1000));
+          localStorage.removeItem(STORAGE.PKCE_VERIFIER);
+
+          // Disable demo mode automatically on successful live login
+          state.demoMode = false;
+          localStorage.setItem(STORAGE.DEMO_MODE, 'false');
+          dom.demoToggle.checked = false;
+
+          window.history.replaceState({}, document.title, getRedirectUri());
+          appendTrace('AUTH', 'Spotify PKCE authorized successfully.', 'emerald');
+          showToast('SPOTIFY CONNECTED', 'emerald');
+          updateStatusIndicators();
+          await refreshSpotifyDevices();
+          await syncSpotifyPlaybackState();
+        } catch (err) {
+          appendTrace('AUTH_ERR', err.message, 'red');
+          showBanner(`Spotify Login Error: ${err.message}`);
+        }
+      }
+
+      async function refreshSpotifyAccessToken() {
+        const clientId = localStorage.getItem(STORAGE.CLIENT_ID);
+        const refreshToken = localStorage.getItem(STORAGE.REFRESH_TOKEN);
+        if (!clientId || !refreshToken) return null;
+
+        const resp = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: 'refresh_token',
+            refresh_token: refreshToken
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          localStorage.removeItem(STORAGE.ACCESS_TOKEN);
+          updateStatusIndicators();
+          throw new Error('Spotify session expired. Please reconnect.');
+        }
+        localStorage.setItem(STORAGE.ACCESS_TOKEN, data.access_token);
+        if (data.refresh_token) localStorage.setItem(STORAGE.REFRESH_TOKEN, data.refresh_token);
+        localStorage.setItem(STORAGE.TOKEN_EXPIRY, String(Date.now() + data.expires_in * 1000));
+        return data.access_token;
+      }
+
+      async function spotifyApi(method, path, body = null) {
+        let token = localStorage.getItem(STORAGE.ACCESS_TOKEN);
+        const expiry = Number(localStorage.getItem(STORAGE.TOKEN_EXPIRY) || 0);
+        if (token && expiry && Date.now() > expiry - 30000) {
+          token = await refreshSpotifyAccessToken();
+        }
+        if (!token) throw new Error('Spotify not connected.');
+
+        const opts = {
+          method,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        };
+        if (body !== null) opts.body = JSON.stringify(body);
+
+        const resp = await fetch(`https://api.spotify.com/v1${path}`, opts);
+        if (resp.status === 204) return { ok: true };
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(json?.error?.message || `Spotify API ${resp.status}`);
+        }
+        return json;
+      }
+
+      async function refreshSpotifyDevices() {
+        if (state.demoMode) {
+          dom.deviceSelect.innerHTML = `<option value="demo-deck">GEMINI DECK Virtual Turntable</option>`;
+          return;
+        }
+        if (!localStorage.getItem(STORAGE.ACCESS_TOKEN)) return;
+
+        try {
+          const data = await spotifyApi('GET', '/me/player/devices');
+          const devices = data.devices || [];
+          if (devices.length === 0) {
+            dom.deviceSelect.innerHTML = `<option value="">No active Spotify Connect device</option>`;
+            appendTrace('DEVICES', '0 active devices found. Open Spotify on phone/PC.', 'amber');
+          } else {
+            dom.deviceSelect.innerHTML = devices
+              .map((d) => `<option value="${d.id}" ${d.is_active ? 'selected' : ''}>${d.name} (${d.type})</option>`)
+              .join('');
+            appendTrace('DEVICES', `Found ${devices.length} Spotify device(s).`, 'emerald');
+          }
+        } catch (err) {
+          appendTrace('DEVICES_ERR', err.message, 'red');
+        }
+      }
+
+      async function syncSpotifyPlaybackState() {
+        if (state.demoMode || !localStorage.getItem(STORAGE.ACCESS_TOKEN)) return;
+        try {
+          const data = await spotifyApi('GET', '/me/player');
+          if (data && data.item) {
+            const item = data.item;
+            loadTrackOnDeck(
+              {
+                uri: item.uri,
+                name: item.name,
+                artist: (item.artists || []).map((a) => a.name).join(', '),
+                cover: item.album?.images?.[0]?.url || '',
+                progressMs: data.progress_ms || 0,
+                durationMs: item.duration_ms || 200000
+              },
+              Boolean(data.is_playing)
+            );
+          }
+        } catch (_) {
+          // Silently ignore 204 empty player responses
+        }
+      }
+
+      // =====================================================================
+      // 12. GEMINI 3.5 FUNCTION CALLING & AI DJ CURATION PIPELINE
+      // =====================================================================
+      const GEMINI_TOOLS = [
+        {
+          functionDeclarations: [
+            {
+              name: 'get_user_taste_profile',
+              description: 'Fetches the user top artists, top tracks, and recently played songs to understand their taste.',
+              parameters: { type: 'OBJECT', properties: {} }
+            },
+            {
+              name: 'search_track_uri',
+              description: 'Searches Spotify catalog for a song and returns its canonical spotify:track URI, title, artist, and cover URL.',
+              parameters: {
+                type: 'OBJECT',
+                properties: {
+                  query: { type: 'STRING', description: 'Track name and artist search query' }
+                },
+                required: ['query']
+              }
+            },
+            {
+              name: 'play_single_track',
+              description: 'Speaks the radio DJ intro and immediately plays a single track URI on the user active Spotify device.',
+              parameters: {
+                type: 'OBJECT',
+                properties: {
+                  dj_intro_script: { type: 'STRING', description: 'Short natural radio DJ spoken intro before the song starts' },
+                  track_uri: { type: 'STRING', description: 'Canonical spotify:track:... URI' },
+                  track_name: { type: 'STRING', description: 'Song title' },
+                  artist_name: { type: 'STRING', description: 'Artist name' },
+                  cover_url: { type: 'STRING', description: 'Album artwork URL if known' }
+                },
+                required: ['dj_intro_script', 'track_uri', 'track_name', 'artist_name']
+              }
+            },
+            {
+              name: 'create_and_play_mix',
+              description: 'Speaks the radio DJ intro, creates a personalized Spotify playlist with the curated tracks, and starts playback.',
+              parameters: {
+                type: 'OBJECT',
+                properties: {
+                  dj_intro_script: { type: 'STRING', description: 'Energetic, natural radio DJ intro setting up the curated mix' },
+                  playlist_name: { type: 'STRING', description: 'Creative title for the mix' },
+                  description: { type: 'STRING', description: 'Brief vibe description' },
+                  tracks: {
+                    type: 'ARRAY',
+                    description: 'List of resolved track objects to include in the mix',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        uri: { type: 'STRING' },
+                        name: { type: 'STRING' },
+                        artist: { type: 'STRING' },
+                        cover: { type: 'STRING' }
+                      },
+                      required: ['uri', 'name', 'artist']
+                    }
+                  }
+                },
+                required: ['dj_intro_script', 'playlist_name', 'tracks']
+              }
+            }
+          ]
+        }
+      ];
+
+      async function executeLocalToolCall(name, args) {
+        appendTrace('TOOL_CALL', `${name}(${JSON.stringify(args)})`, 'cyan');
+
+        if (name === 'get_user_taste_profile') {
+          if (state.demoMode) {
+            return {
+              top_artists: ['Kaytranada', 'Fred again..', 'Kiasmos', 'Tycho', 'The Weeknd', 'Bicep'],
+              top_tracks: DEMO_TRACKS.map((t) => `${t.name} - ${t.artist}`)
+            };
+          }
+          const [topArtists, topTracks, recent] = await Promise.all([
+            spotifyApi('GET', '/me/top/artists?limit=6&time_range=short_term'),
+            spotifyApi('GET', '/me/top/tracks?limit=6&time_range=short_term'),
+            spotifyApi('GET', '/me/player/recently-played?limit=6')
+          ]);
+          return {
+            top_artists: (topArtists.items || []).map((a) => a.name),
+            top_tracks: (topTracks.items || []).map((t) => `${t.name} - ${t.artists[0]?.name}`),
+            recently_played: (recent.items || []).map((i) => `${i.track.name} - ${i.track.artists[0]?.name}`)
+          };
+        }
+
+        if (name === 'search_track_uri') {
+          if (state.demoMode) {
+            const q = (args.query || '').toLowerCase();
+            const match = DEMO_TRACKS.find(
+              (t) => t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+            ) || DEMO_TRACKS[Math.floor(Math.random() * DEMO_TRACKS.length)];
+            return { uri: match.uri, name: match.name, artist: match.artist, cover: match.cover };
+          }
+          const data = await spotifyApi('GET', `/search?q=${encodeURIComponent(args.query)}&type=track&limit=3`);
+          const item = data?.tracks?.items?.[0];
+          if (!item) return { error: 'NOT_FOUND' };
+          return {
+            uri: item.uri,
+            name: item.name,
+            artist: (item.artists || []).map((a) => a.name).join(', '),
+            cover: item.album?.images?.[0]?.url || '',
+            durationMs: item.duration_ms || 200000
+          };
+        }
+
+        if (name === 'play_single_track') {
+          await speakDjIntro(args.dj_intro_script);
+
+          if (state.demoMode) {
+            const trackObj = {
+              uri: args.track_uri,
+              name: args.track_name,
+              artist: args.artist_name,
+              cover: args.cover_url || DEMO_TRACKS[0].cover,
+              durationMs: 210000
+            };
+            state.queue = [trackObj];
+            state.queueIndex = 0;
+            loadTrackOnDeck(trackObj, true);
+            return { status: 'playing_demo', track: trackObj.name };
+          }
+
+          const deviceId = dom.deviceSelect.value;
+          const qParam = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+          await spotifyApi('PUT', `/me/player/play${qParam}`, { uris: [args.track_uri] });
+
+          const trackObj = {
+            uri: args.track_uri,
+            name: args.track_name,
+            artist: args.artist_name,
+            cover: args.cover_url || '',
+            durationMs: 210000
+          };
+          state.queue = [trackObj];
+          state.queueIndex = 0;
+          loadTrackOnDeck(trackObj, true);
+          setTimeout(syncSpotifyPlaybackState, 900);
+          return { status: 'playing_live', track: args.track_name };
+        }
+
+        if (name === 'create_and_play_mix') {
+          await speakDjIntro(args.dj_intro_script);
+
+          const resolvedTracks = (args.tracks || []).map((t, idx) => ({
+            uri: t.uri,
+            name: t.name,
+            artist: t.artist,
+            cover: t.cover || (state.demoMode ? DEMO_TRACKS[idx % DEMO_TRACKS.length].cover : ''),
+            durationMs: 210000
+          }));
+
+          state.queue = resolvedTracks;
+          state.queueIndex = 0;
+          renderQueueDrawer(args.playlist_name, args.description || 'AI DJ Custom Set');
+
+          if (state.demoMode) {
+            if (resolvedTracks[0]) loadTrackOnDeck(resolvedTracks[0], true);
+            return { status: 'playing_demo_mix', playlist: args.playlist_name, count: resolvedTracks.length };
+          }
+
+          const deviceId = dom.deviceSelect.value;
+          const qParam = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+          const playlist = await spotifyApi('POST', '/me/playlists', {
+            name: args.playlist_name,
+            description: args.description || 'Curated by Gemini AI DJ',
+            public: false
+          });
+          const uris = resolvedTracks.map((t) => t.uri).filter((u) => u && u.startsWith('spotify:track:'));
+          if (uris.length > 0) {
+            await spotifyApi('POST', `/playlists/${playlist.id}/items`, { uris });
+            await spotifyApi('PUT', `/me/player/play${qParam}`, { context_uri: playlist.uri });
+          }
+
+          if (resolvedTracks[0]) loadTrackOnDeck(resolvedTracks[0], true);
+          setTimeout(syncSpotifyPlaybackState, 1100);
+          return { status: 'playing_live_mix', playlist: args.playlist_name, count: uris.length };
+        }
+
+        return { error: 'Unknown tool' };
+      }
+
+      async function handleDjPrompt(rawPrompt) {
+        const prompt = rawPrompt.trim();
+        if (!prompt) return;
+
+        hideBanner();
+        dom.djPromptInput.value = '';
+        dom.djSubtitleText.textContent = `Curating: "${prompt}"...`;
+        appendTrace('USER', prompt, 'slate');
+
+        // Optional Remote Python FastAPI Backend
+        if (localStorage.getItem(STORAGE.PYTHON_ENABLED) === 'true') {
+          const backendUrl = (localStorage.getItem(STORAGE.PYTHON_URL) || dom.pythonBackendUrlInput.value).trim();
+          if (backendUrl) {
+            try {
+              appendTrace('PYTHON_API', `POST ${backendUrl}`, 'cyan');
+              const resp = await fetch(backendUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  prompt,
+                  discovery_ratio: Number(dom.vibeSlider.value),
+                  voice: dom.voiceSelect.value
+                })
+              });
+              const data = await resp.json();
+              if (!resp.ok) throw new Error(data.detail || `Backend HTTP ${resp.status}`);
+              if (data.dj_intro) await speakDjIntro(data.dj_intro);
+              appendTrace('PYTHON_OK', data.message || 'Executed on Python server.', 'emerald');
+              setTimeout(syncSpotifyPlaybackState, 800);
+              return;
+            } catch (err) {
+              appendTrace('PYTHON_ERR', err.message, 'red');
+              showBanner(`Python API Error: ${err.message}`);
+              return;
+            }
+          }
+        }
+
+        // Offline Demo Simulation Fast-Path when no Gemini API key is saved
+        const apiKey = (localStorage.getItem(STORAGE.GEMINI_KEY) || '').trim();
+        if (!apiKey && state.demoMode) {
+          const ratio = Number(dom.vibeSlider.value);
+          const shuffled = [...DEMO_TRACKS].sort(() => Math.random() - 0.5);
+          const intro = `Locking in your ${100 - ratio}% familiar and ${ratio}% discovery blend for "${prompt}". Dropping ${shuffled[0].name} by ${shuffled[0].artist} first—let's spin.`;
+          state.queue = shuffled;
+          state.queueIndex = 0;
+          renderQueueDrawer(`DEMO MIX // ${prompt.slice(0, 22)}`, `${shuffled.length} tracks curated`);
+          await speakDjIntro(intro);
+          loadTrackOnDeck(shuffled[0], true);
+          return;
+        }
+
+        if (!apiKey) {
+          showToast('ADD GEMINI API KEY IN SETTINGS', 'amber');
+          openSheet('settingsSheet');
+          return;
+        }
+
+        if (!state.demoMode && !localStorage.getItem(STORAGE.ACCESS_TOKEN)) {
+          showToast('CONNECT SPOTIFY OR ENABLE DEMO', 'red');
+          openSheet('connectSheet');
+          return;
+        }
+
+        // Browser Gemini 3.5 Function Calling Loop
+        const discoveryPct = Number(dom.vibeSlider.value);
+        const familiarPct = 100 - discoveryPct;
+        const systemInstruction = `You are a charismatic, sharp personal radio AI DJ connected to Spotify.
+The user set the Familiar-vs-Discovery crossfader to ${familiarPct}% Familiar / ${discoveryPct}% Discovery.
+- If the user asks for a specific track: call search_track_uri, then call play_single_track with a brief, natural spoken radio intro.
+- If the user asks for a mix, vibe, mood, or rotation:
+  1. Call get_user_taste_profile to inspect their current rotation.
+  2. Pick 6 to 8 fitting tracks respecting the ${familiarPct}% Familiar / ${discoveryPct}% Discovery balance.
+  3. Resolve each track via search_track_uri (skip any NOT_FOUND).
+  4. Call create_and_play_mix with an engaging spoken radio intro script, sharp playlist title, and the resolved tracks array.
+Keep dj_intro_script concise (2-3 punchy sentences max), natural, and free of filler.`;
+
+        const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+
+        try {
+          for (let step = 0; step < 8; step++) {
+            const resp = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents,
+                tools: GEMINI_TOOLS,
+                generationConfig: { temperature: 0.75 }
+              })
+            });
+
+            const data = await resp.json();
+            if (!resp.ok) {
+              throw new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
+            }
+
+            const candidate = data?.candidates?.[0];
+            const modelContent = candidate?.content;
+            if (!modelContent || !modelContent.parts) {
+              throw new Error('Empty response from Gemini 3.5.');
+            }
+
+            contents.push(modelContent);
+
+            const functionCalls = modelContent.parts.filter((p) => p.functionCall);
+            if (functionCalls.length === 0) {
+              const finalText = modelContent.parts.map((p) => p.text || '').join(' ').trim();
+              if (finalText) {
+                dom.djSubtitleText.textContent = finalText;
+                appendTrace('GEMINI', finalText, 'emerald');
+              }
+              break;
+            }
+
+            const functionResponses = [];
+            for (const part of functionCalls) {
+              const { name, args } = part.functionCall;
+              const toolResult = await executeLocalToolCall(name, args || {});
+              functionResponses.push({
+                functionResponse: {
+                  name,
+                  response: { result: toolResult }
+                }
+              });
+            }
+
+            contents.push({ role: 'user', parts: functionResponses });
+          }
+        } catch (err) {
+          appendTrace('GEMINI_ERR', err.message, 'red');
+          showBanner(`Gemini DJ Error: ${err.message}`);
+          dom.djSubtitleText.textContent = 'AI DJ encountered an error. Check alert banner.';
+        }
+      }
+
+      // =====================================================================
+      // 13. WEB SPEECH API MICROPHONE VOICE INPUT
+      // =====================================================================
+      function initSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          dom.micBtn.addEventListener('click', () => {
+            showToast('VOICE INPUT UNSUPPORTED IN THIS BROWSER', 'amber');
+          });
+          return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        let isRecording = false;
+
+        recognition.onstart = () => {
+          isRecording = true;
+          dom.micBtn.classList.add('mic-recording');
+          dom.djSubtitleText.textContent = 'Listening... Speak your vibe or track request.';
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results?.[0]?.[0]?.transcript || '';
+          if (transcript) {
+            dom.djPromptInput.value = transcript;
+            handleDjPrompt(transcript);
+          }
+        };
+
+        recognition.onerror = (event) => {
+          showToast(`MIC ERROR: ${event.error.toUpperCase()}`, 'red');
+        };
+
+        recognition.onend = () => {
+          isRecording = false;
+          dom.micBtn.classList.remove('mic-recording');
+        };
+
+        dom.micBtn.addEventListener('click', () => {
+          ensureAudioCtx();
+          if (isRecording) {
+            recognition.stop();
+          } else {
+            try {
+              recognition.start();
+            } catch (_) {}
+          }
+        });
+      }
+
+      // =====================================================================
+      // 14. TRANSPORT CONTROLS & OFFLINE GUARD
+      // =====================================================================
+      function requireActiveSession() {
+        if (state.demoMode || localStorage.getItem(STORAGE.ACCESS_TOKEN)) {
+          return true;
+        }
+        showToast('CONNECT SPOTIFY OR ENABLE DEMO', 'red');
+        openSheet('connectSheet');
+        return false;
+      }
+
+      function stepDemoQueue(delta) {
+        if (state.queue.length === 0) {
+          state.queue = [...DEMO_TRACKS];
+          state.queueIndex = 0;
+        } else {
+          state.queueIndex = (state.queueIndex + delta + state.queue.length) % state.queue.length;
+        }
+        loadTrackOnDeck(state.queue[state.queueIndex], true);
+      }
+
+      dom.playPauseBtn.addEventListener('click', async () => {
+        ensureAudioCtx();
+        if (!requireActiveSession()) return;
+
+        if (state.demoMode) {
+          if (!state.currentTrack) {
+            stepDemoQueue(0);
+          } else {
+            setPlayingState(!state.isPlaying);
+          }
+          return;
+        }
+
+        try {
+          const deviceId = dom.deviceSelect.value;
+          const qParam = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+          if (state.isPlaying) {
+            await spotifyApi('PUT', `/me/player/pause${qParam}`);
+            setPlayingState(false);
+          } else {
+            await spotifyApi('PUT', `/me/player/play${qParam}`);
+            setPlayingState(true);
+          }
+          setTimeout(syncSpotifyPlaybackState, 500);
+        } catch (err) {
+          showBanner(err.message);
+        }
+      });
+
+      dom.prevBtn.addEventListener('click', async () => {
+        ensureAudioCtx();
+        if (!requireActiveSession()) return;
+        if (state.demoMode) {
+          stepDemoQueue(-1);
+          return;
+        }
+        try {
+          await spotifyApi('POST', '/me/player/previous');
+          setTimeout(syncSpotifyPlaybackState, 600);
+        } catch (err) {
+          showBanner(err.message);
+        }
+      });
+
+      dom.nextBtn.addEventListener('click', async () => {
+        ensureAudioCtx();
+        if (!requireActiveSession()) return;
+        if (state.demoMode) {
+          stepDemoQueue(1);
+          return;
+        }
+        try {
+          await spotifyApi('POST', '/me/player/next');
+          setTimeout(syncSpotifyPlaybackState, 600);
+        } catch (err) {
+          showBanner(err.message);
+        }
+      });
+
+      dom.shuffleBtn.addEventListener('click', async () => {
+        if (!requireActiveSession()) return;
+        state.shuffle = !state.shuffle;
+        dom.shuffleBtn.classList.toggle('text-cyanLed', state.shuffle);
+        dom.shuffleBtn.classList.toggle('border-cyanLed/40', state.shuffle);
+
+        if (state.demoMode) {
+          showToast(state.shuffle ? 'SHUFFLE ON' : 'SHUFFLE OFF', 'cyan');
+          return;
+        }
+        try {
+          await spotifyApi('PUT', `/me/player/shuffle?state=${state.shuffle}`);
+          showToast(state.shuffle ? 'SHUFFLE ON' : 'SHUFFLE OFF', 'cyan');
+        } catch (err) {
+          showBanner(err.message);
+        }
+      });
+
+      dom.queueBtn.addEventListener('click', () => {
+        if (!requireActiveSession()) return;
+        renderQueueDrawer();
+        openSheet('queueSheet');
+      });
+
+      // Queue Drawer Play Now / + Queue Delegation
+      dom.queueListContainer.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        const action = btn.dataset.action;
+        const track = state.queue[idx];
+        if (!track) return;
+
+        if (action === 'play') {
+          state.queueIndex = idx;
+          if (state.demoMode) {
+            loadTrackOnDeck(track, true);
+            closeSheet('queueSheet');
+            return;
+          }
+          try {
+            const deviceId = dom.deviceSelect.value;
+            const qParam = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+            await spotifyApi('PUT', `/me/player/play${qParam}`, { uris: [track.uri] });
+            loadTrackOnDeck(track, true);
+            closeSheet('queueSheet');
+          } catch (err) {
+            showBanner(err.message);
+          }
+        } else if (action === 'queue') {
+          if (state.demoMode) {
+            showToast(`QUEUED: ${track.name.toUpperCase()}`, 'emerald');
+            return;
+          }
+          try {
+            await spotifyApi('POST', `/me/player/queue?uri=${encodeURIComponent(track.uri)}`);
+            showToast(`QUEUED: ${track.name.toUpperCase()}`, 'emerald');
+          } catch (err) {
+            showBanner(err.message);
+          }
+        }
+      });
+
+      // Clickable Seek Scrubber
+      dom.progressBar.addEventListener('click', async (e) => {
+        if (state.durationMs <= 0) return;
+        const rect = dom.progressBar.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        state.progressMs = Math.floor(ratio * state.durationMs);
+        updateScrubberUI();
+
+        if (!state.demoMode && localStorage.getItem(STORAGE.ACCESS_TOKEN)) {
+          try {
+            await spotifyApi('PUT', `/me/player/seek?position_ms=${state.progressMs}`);
+          } catch (_) {}
+        }
+      });
+
+      // =====================================================================
+      // 15. STATUS INDICATORS, SETTINGS VAULT & PYTHON FASTAPI EXPORTER
+      // =====================================================================
+      function updateStatusIndicators() {
+        const hasToken = Boolean(localStorage.getItem(STORAGE.ACCESS_TOKEN));
+        const hasClientId = Boolean(localStorage.getItem(STORAGE.CLIENT_ID));
+        const hasGeminiKey = Boolean(localStorage.getItem(STORAGE.GEMINI_KEY));
+
+        if (hasToken && !state.demoMode) {
+          dom.statusDot.className = 'w-2 h-2 rounded-full bg-emeraldLed shadow-[0_0_8px_rgba(16,185,129,0.85)] shrink-0';
+          dom.statusText.textContent = 'LIVE';
+          dom.spotifyLoginBtn.textContent = 'RECONNECT SPOTIFY';
+          dom.spotifyDisconnectBtn.classList.remove('hidden');
+        } else if (state.demoMode) {
+          dom.statusDot.className = 'w-2 h-2 rounded-full bg-amberLed shadow-[0_0_8px_rgba(245,158,11,0.85)] shrink-0';
+          dom.statusText.textContent = 'DEMO';
+          dom.spotifyDisconnectBtn.classList.add('hidden');
+        } else {
+          dom.statusDot.className = 'w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] shrink-0';
+          dom.statusText.textContent = 'OFFLINE';
+          dom.spotifyLoginBtn.textContent = 'CONNECT SPOTIFY PKCE';
+          dom.spotifyDisconnectBtn.classList.add('hidden');
+        }
+
+        // Amber alert dot on Settings icon when keys are missing
+        if (!hasClientId || !hasGeminiKey) {
+          dom.settingsAlertDot.classList.remove('hidden');
+        } else {
+          dom.settingsAlertDot.classList.add('hidden');
+        }
+      }
+
+      function generateFastApiPythonScript() {
+        const clientId = localStorage.getItem(STORAGE.CLIENT_ID) || 'YOUR_SPOTIFY_CLIENT_ID';
+        const geminiKey = localStorage.getItem(STORAGE.GEMINI_KEY) || 'YOUR_GEMINI_API_KEY';
+
+        return `import os
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from spotipy.oauth2 import SpotifyOAuth
+from google import genai
+from google.genai import types
+
+# Run with:
+# pip install fastapi uvicorn google-genai spotipy requests
+# uvicorn server:app --host 127.0.0.1 --port 8000 --reload
+
+os.environ["GEMINI_API_KEY"] = "${geminiKey}"
+SPOTIFY_CLIENT_ID = "${clientId}"
+SPOTIFY_CLIENT_SECRET = "YOUR_SPOTIFY_CLIENT_SECRET"
+SPOTIFY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
+
+SCOPES = (
+    "user-top-read user-read-recently-played "
+    "user-read-playback-state user-modify-playback-state "
+    "playlist-modify-private playlist-modify-public"
+)
+
+app = FastAPI(title="GEMINI DECK AI DJ Backend")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+auth_manager = SpotifyOAuth(
+    client_id=SPOTIFY_CLIENT_ID,
+    client_secret=SPOTIFY_CLIENT_SECRET,
+    redirect_uri=SPOTIFY_REDIRECT_URI,
+    scope=SCOPES,
+    cache_path=".spotify_token_cache",
+)
+
+def spotify_api(method: str, endpoint: str, params=None, json_body=None):
+    token = auth_manager.get_access_token(as_dict=False)
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    resp = requests.request(method, f"https://api.spotify.com/v1{endpoint}", headers=headers, params=params, json=json_body)
+    if resp.status_code == 204:
+        return {"status": "ok"}
+    resp.raise_for_status()
+    return resp.json()
+
+def get_user_taste_profile() -> dict:
+    top_artists = spotify_api("GET", "/me/top/artists", params={"limit": 8, "time_range": "short_term"})
+    top_tracks = spotify_api("GET", "/me/top/tracks", params={"limit": 8, "time_range": "short_term"})
+    return {
+        "top_artists": [a["name"] for a in top_artists.get("items", [])],
+        "top_tracks": [f"{t['name']} - {t['artists'][0]['name']}" for t in top_tracks.get("items", [])],
+    }
+
+def search_track_uri(query: str) -> str:
+    data = spotify_api("GET", "/search", params={"q": query, "type": "track", "limit": 3})
+    items = data.get("tracks", {}).get("items", [])
+    return items[0]["uri"] if items else "NOT_FOUND"
+
+def create_and_play_mix(playlist_name: str, description: str, track_uris: list[str]) -> str:
+    devices = spotify_api("GET", "/me/player/devices").get("devices", [])
+    if not devices:
+        raise RuntimeError("No active Spotify device found.")
+    active = next((d for d in devices if d["is_active"]), devices[0])
+    playlist = spotify_api("POST", "/me/playlists", json_body={"name": playlist_name, "description": description, "public": False})
+    spotify_api("POST", f"/playlists/{playlist['id']}/items", json_body={"uris": track_uris})
+    spotify_api("PUT", "/me/player/play", params={"device_id": active["id"]}, json_body={"context_uri": playlist["uri"]})
+    return f"Playing '{playlist_name}' ({len(track_uris)} tracks) on {active['name']}."
+
+class DjRequest(BaseModel):
+    prompt: str
+    discovery_ratio: int = 50
+    voice: str = "Charon"
+
+@app.post("/dj")
+def run_dj_prompt(req: DjRequest):
+    try:
+        client = genai.Client()
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=f"Discovery ratio: {req.discovery_ratio}%. User request: {req.prompt}",
+            config=types.GenerateContentConfig(
+                system_instruction="You are a personal AI DJ. Inspect taste profile, resolve track URIs, and call create_and_play_mix.",
+                tools=[get_user_taste_profile, search_track_uri, create_and_play_mix],
+                temperature=0.75,
+            ),
+        )
+        return {"dj_intro": response.text, "message": "Mix triggered on Spotify."}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+`;
+      }
+
+      // =====================================================================
+      // 16. EVENT WIRING FOR ALL BUTTONS, DRAWERS, SLIDERS & TABS
+      // =====================================================================
+      // Header Buttons
+      dom.statusPillBtn.addEventListener('click', () => openSheet('connectSheet'));
+      dom.settingsBtn.addEventListener('click', () => openSheet('settingsSheet'));
+      dom.closeAlertBtn.addEventListener('click', hideBanner);
+
+      // Sheet Backdrop & Close Buttons
+      document.querySelectorAll('[data-close-sheet]').forEach((el) => {
+        el.addEventListener('click', () => closeSheet(el.dataset.closeSheet));
+      });
+
+      // Prompt Input & Send Button
+      dom.sendPromptBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        handleDjPrompt(dom.djPromptInput.value);
+      });
+      dom.djPromptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          ensureAudioCtx();
+          handleDjPrompt(dom.djPromptInput.value);
+        }
+      });
+
+      // Voice Mute / Replay Toggle
+      dom.voiceToggleBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (state.isSpeaking) {
+          if (state.activeTtsAudio) state.activeTtsAudio.pause();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          state.isSpeaking = false;
+          updateDeckBadge();
+          applyUnderglowPalette();
+          return;
+        }
+        state.voiceMuted = !state.voiceMuted;
+        localStorage.setItem(STORAGE.VOICE_MUTED, String(state.voiceMuted));
+        dom.voiceIconOn.classList.toggle('hidden', state.voiceMuted);
+        dom.voiceIconOff.classList.toggle('hidden', !state.voiceMuted);
+        if (!state.voiceMuted && state.lastDjScript) {
+          speakDjIntro(state.lastDjScript);
+        } else {
+          showToast('DJ VOICE MUTED', 'amber');
+        }
+      });
+
+      // Voice Persona Dropdown
+      dom.voiceSelect.addEventListener('change', () => {
+        localStorage.setItem(STORAGE.VOICE, dom.voiceSelect.value);
+        showToast(`VOICE: ${dom.voiceSelect.value.toUpperCase()}`, 'cyan');
+      });
+
+      // 4 Quick-Vibe Pills
+      dom.vibePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          ensureAudioCtx();
+          handleDjPrompt(pill.dataset.vibe);
+        });
+      });
+
+      // Familiar vs Discovery Crossfader
+      dom.vibeSlider.addEventListener('input', () => {
+        const disc = Number(dom.vibeSlider.value);
+        const fam = 100 - disc;
+        dom.vibeRatioLabel.textContent = `${fam}% FAMILIAR / ${disc}% DISCOVERY`;
+      });
+
+      // LED Mode Toggle Pill
+      dom.ledModeBtn.addEventListener('click', () => {
+        state.ledModeIdx = (state.ledModeIdx + 1) % LED_MODES.length;
+        const mode = LED_MODES[state.ledModeIdx];
+        localStorage.setItem(STORAGE.LED_MODE, mode);
+        dom.ledModeText.textContent = mode;
+        applyUnderglowPalette();
+        showToast(`LED MODE: ${mode}`, 'cyan');
+      });
+
+      // Scratch Audio FX Toggle
+      dom.scratchAudioBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        state.scratchFxEnabled = !state.scratchFxEnabled;
+        localStorage.setItem(STORAGE.SCRATCH_FX, String(state.scratchFxEnabled));
+        dom.scratchIconOn.classList.toggle('hidden', !state.scratchFxEnabled);
+        dom.scratchIconOff.classList.toggle('hidden', state.scratchFxEnabled);
+        showToast(state.scratchFxEnabled ? 'SCRATCH FX ON' : 'SCRATCH FX MUTED', 'cyan');
+      });
+
+      // Connect Sheet Controls
+      dom.demoToggle.addEventListener('change', () => {
+        state.demoMode = dom.demoToggle.checked;
+        localStorage.setItem(STORAGE.DEMO_MODE, String(state.demoMode));
+        updateStatusIndicators();
+        refreshSpotifyDevices();
+        if (state.demoMode) {
+          showToast('DEMO SIMULATION ACTIVE', 'amber');
+          if (!state.currentTrack) {
+            state.queue = [...DEMO_TRACKS];
+            state.queueIndex = 0;
+            loadTrackOnDeck(DEMO_TRACKS[0], true);
+          }
+        } else {
+          setPlayingState(false);
+          showToast('DEMO SIMULATION OFF', 'cyan');
+        }
+      });
+
+      dom.spotifyLoginBtn.addEventListener('click', () => initiateSpotifyPKCE());
+
+      dom.spotifyDisconnectBtn.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE.ACCESS_TOKEN);
+        localStorage.removeItem(STORAGE.REFRESH_TOKEN);
+        localStorage.removeItem(STORAGE.TOKEN_EXPIRY);
+        setPlayingState(false);
+        updateStatusIndicators();
+        showToast('SPOTIFY DISCONNECTED', 'amber');
+      });
+
+      dom.refreshDevicesBtn.addEventListener('click', () => {
+        refreshSpotifyDevices();
+        showToast('REFRESHING DEVICES...', 'cyan');
+      });
+
+      // Settings Sheet Tabs
+      dom.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          dom.tabBtns.forEach((b) => {
+            const active = b.dataset.tab === target;
+            b.classList.toggle('bg-white/10', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-400', !active);
+          });
+          dom.tabCredentials.classList.toggle('hidden', target !== 'credentials');
+          dom.tabTrace.classList.toggle('hidden', target !== 'trace');
+          dom.tabPython.classList.toggle('hidden', target !== 'python');
+        });
+      });
+
+      // Toggle Gemini API Key Visibility
+      dom.toggleKeyVisBtn.addEventListener('click', () => {
+        dom.geminiApiKeyInput.type = dom.geminiApiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      // Copy Redirect URI
+      dom.copyRedirectBtn.addEventListener('click', () => {
+        dom.redirectUriDisplay.select();
+        dom.redirectUriDisplay.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast('REDIRECT URI COPIED', 'emerald');
+        } catch (_) {
+          showToast('SELECT & COPY URI MANUALLY', 'amber');
+        }
+      });
+
+      // Save Credentials
+      dom.saveCredentialsBtn.addEventListener('click', () => {
+        const cid = dom.spotifyClientIdInput.value.trim();
+        const gkey = dom.geminiApiKeyInput.value.trim();
+        if (cid) localStorage.setItem(STORAGE.CLIENT_ID, cid);
+        else localStorage.removeItem(STORAGE.CLIENT_ID);
+
+        if (gkey) localStorage.setItem(STORAGE.GEMINI_KEY, gkey);
+        else localStorage.removeItem(STORAGE.GEMINI_KEY);
+
+        localStorage.setItem(STORAGE.GEMINI_MODEL, ENFORCED_GEMINI_MODEL);
+        updateStatusIndicators();
+        appendTrace('VAULT', 'Credentials saved locally.', 'emerald');
+        showToast('VAULT SAVED', 'emerald');
+        closeSheet('settingsSheet');
+      });
+
+      // Clear Trace Log
+      dom.clearTraceBtn.addEventListener('click', () => {
+        dom.traceLogContainer.innerHTML = `<div class="text-slate-500">[CLEARED] Execution log ready.</div>`;
+      });
+
+      // Python Backend Toggle & Download
+      dom.pythonBackendToggle.addEventListener('change', () => {
+        localStorage.setItem(STORAGE.PYTHON_ENABLED, String(dom.pythonBackendToggle.checked));
+        localStorage.setItem(STORAGE.PYTHON_URL, dom.pythonBackendUrlInput.value.trim());
+        showToast(dom.pythonBackendToggle.checked ? 'PYTHON RUNNER ENABLED' : 'BROWSER ENGINE ACTIVE', 'cyan');
+      });
+
+      dom.pythonBackendUrlInput.addEventListener('change', () => {
+        localStorage.setItem(STORAGE.PYTHON_URL, dom.pythonBackendUrlInput.value.trim());
+      });
+
+      dom.downloadServerPyBtn.addEventListener('click', () => {
+        const code = generateFastApiPythonScript();
+        const blob = new Blob([code], { type: 'text/x-python' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'server.py';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('DOWNLOADED server.py', 'emerald');
+      });
+
+      // =====================================================================
+      // 17. INITIALIZATION SEQUENCE
+      // =====================================================================
+      async function bootstrap() {
+        buildLedRing();
+        setupScratchPhysics();
+        initSpeechRecognition();
+
+        // Populate persisted settings
+        dom.spotifyClientIdInput.value = localStorage.getItem(STORAGE.CLIENT_ID) || '';
+        dom.geminiApiKeyInput.value = localStorage.getItem(STORAGE.GEMINI_KEY) || '';
+        dom.redirectUriDisplay.value = getRedirectUri();
+        dom.voiceSelect.value = localStorage.getItem(STORAGE.VOICE) || 'Charon';
+        dom.ledModeText.textContent = LED_MODES[state.ledModeIdx];
+        dom.demoToggle.checked = state.demoMode;
+        dom.pythonBackendToggle.checked = localStorage.getItem(STORAGE.PYTHON_ENABLED) === 'true';
+        dom.pythonBackendUrlInput.value = localStorage.getItem(STORAGE.PYTHON_URL) || 'http://127.0.0.1:8000/dj';
+
+        dom.voiceIconOn.classList.toggle('hidden', state.voiceMuted);
+        dom.voiceIconOff.classList.toggle('hidden', !state.voiceMuted);
+        dom.scratchIconOn.classList.toggle('hidden', !state.scratchFxEnabled);
+        dom.scratchIconOff.classList.toggle('hidden', state.scratchFxEnabled);
+
+        // Handle Spotify OAuth PKCE redirect callback if ?code= is present
+        const urlParams = new URLSearchParams(window.location.search);
+        const authCode = urlParams.get('code');
+        const authError = urlParams.get('error');
+        if (authError) {
+          showBanner(`Spotify Authorization Denied: ${authError}`);
+          window.history.replaceState({}, document.title, getRedirectUri());
+        } else if (authCode) {
+          await exchangeCodeForToken(authCode);
+        }
+
+        updateStatusIndicators();
+        applyUnderglowPalette();
+
+        if (state.demoMode) {
+          state.queue = [...DEMO_TRACKS];
+          state.queueIndex = 0;
+          loadTrackOnDeck(DEMO_TRACKS[0], false);
+          refreshSpotifyDevices();
+        } else if (localStorage.getItem(STORAGE.ACCESS_TOKEN)) {
+          await refreshSpotifyDevices();
+          await syncSpotifyPlaybackState();
+        }
+
+        requestAnimationFrame(renderAnimationFrame);
+      }
+
+      bootstrap();
+    });
+  </script>
+</body>
+</html>
