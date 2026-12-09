@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F4F0E8" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="12W Desk" />
+  <link rel="manifest" id="pwa-manifest-link" />
+  <link rel="apple-touch-icon" id="apple-touch-icon-link" />
+  <title>HSC · CET · JEE — Gamified Field Desk &amp; Telemetry HUD</title>
+  <style>
+    /* ==========================================================================
+       1. ANALOGUE MATERIAL 3 + SCI-FI HUD DESIGN TOKENS (100% SELF-CONTAINED)
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      /* Light Mode: Warm Unbleached Paper & Crisp Dark Ink */
+      --bg-paper: #F4F0E8;
+      --dot-color: rgba(28, 27, 24, 0.12);
+      --surface-card: #FAF8F3;
+      --surface-tonal: #EAE4D7;
+      --surface-tonal-strong: #DDD5C4;
+      --ink-primary: #1C1B18;
+      --ink-secondary: #545047;
+      --hairline: rgba(28, 27, 24, 0.14);
+      --hairline-strong: rgba(28, 27, 24, 0.28);
+
+      /* Analogue Material 3 Tonal Accents */
+      --forest-deep: #234227;
+      --forest-cream: #F6F3EC;
+      --forest-pill: #35613B;
+      --forest-tint: #DCE8DD;
+      --forest-ink: #162B19;
+
+      --terra-main: #D95D39;
+      --terra-tint: #F9E5DE;
+      --terra-ink: #571D0C;
+
+      --ochre-main: #D49A2A;
+      --ochre-tint: #F8EED6;
+      --ochre-ink: #4F3606;
+
+      --slate-main: #3A5A78;
+      --slate-tint: #E0E9F1;
+      --slate-ink: #162B3D;
+
+      /* Sci-Fi HUD Tokens */
+      --hud-bg: #070C14;
+      --hud-panel: #0D1624;
+      --hud-border: rgba(56, 189, 248, 0.28);
+      --hud-cyan: #38BDF8;
+      --hud-emerald: #10B981;
+      --hud-amber: #F59E0B;
+      --hud-text: #E2E8F0;
+      --hud-muted: #7C92B0;
+
+      --shadow-card: 0 2px 6px rgba(28, 27, 24, 0.06);
+      --shadow-hero: 0 6px 18px rgba(35, 66, 39, 0.18);
+      --shadow-sheet: 0 -6px 28px rgba(28, 27, 24, 0.24);
+      --topbar-height: 54px;
+      --nav-height: 64px;
+    }
+
+    [data-theme="dark"] {
+      --bg-paper: #181715;
+      --dot-color: rgba(244, 240, 232, 0.08);
+      --surface-card: #21201D;
+      --surface-tonal: #2A2824;
+      --surface-tonal-strong: #36332E;
+      --ink-primary: #F2EEE6;
+      --ink-secondary: #ABA496;
+      --hairline: rgba(244, 240, 232, 0.12);
+      --hairline-strong: rgba(244, 240, 232, 0.24);
+
+      --forest-deep: #1E3A22;
+      --forest-cream: #F2EEE6;
+      --forest-pill: #2F5935;
+      --forest-tint: #233826;
+      --forest-ink: #D8ECD9;
+
+      --terra-main: #E67555;
+      --terra-tint: #3B231C;
+      --terra-ink: #FADCD3;
+
+      --ochre-main: #E3AF49;
+      --ochre-tint: #382E19;
+      --ochre-ink: #F9EBC8;
+
+      --slate-main: #6B94BA;
+      --slate-tint: #1E2C38;
+      --slate-ink: #D9E8F5;
+
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
+      --shadow-hero: 0 6px 20px rgba(0, 0, 0, 0.45);
+      --shadow-sheet: 0 -6px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    /* ==========================================================================
+       2. RESET & DOT-GRID NOTEBOOK SURFACE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink-primary);
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
+      background-size: 16px 16px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      padding-top: var(--topbar-height);
+      padding-bottom: calc(var(--nav-height) + 20px);
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding-left: 86px;
+        padding-bottom: 32px;
+      }
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       3. SINGLE-ROW MOBILE TOP BAR WITH STATS HUD & REWARD PILLS
+       ========================================================================== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-height);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 6px;
+      background-color: var(--surface-card);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    @media (min-width: 768px) {
+      .topbar {
+        left: 86px;
+        padding: 0 24px;
+      }
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    /* Glowing Sci-Fi STATS HUD Button */
+    .hud-launch-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: linear-gradient(135deg, #091322 0%, #0F233C 100%);
+      color: #38BDF8;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+      flex-shrink: 0;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-launch-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10B981;
+      box-shadow: 0 0 8px #10B981;
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Live Reward Counter Pill */
+    .reward-pill-btn {
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-strong);
+      background-color: var(--ochre-tint);
+      color: var(--ochre-ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-tonal);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ==========================================================================
+       4. MATERIAL 3 NAVIGATION BAR (5 TABS)
+       ========================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background-color: var(--surface-card);
+      border-top: 1px solid var(--hairline);
+      padding: 6px 2px;
+    }
+
+    @media (min-width: 768px) {
+      .bottom-nav {
+        top: 0;
+        bottom: 0;
+        right: auto;
+        width: 86px;
+        height: 100vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(5, 72px);
+        align-content: start;
+        padding-top: 18px;
+        border-top: none;
+        border-right: 1px solid var(--hairline);
+      }
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: transparent;
+      border: none;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-pill {
+      width: 46px;
+      height: 26px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      position: relative;
+    }
+
+    .nav-item.active {
+      color: var(--ink-primary);
+    }
+
+    .nav-item.active .nav-pill {
+      background-color: var(--forest-tint);
+      color: var(--forest-ink);
+      border: 1px solid var(--hairline);
+    }
+
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-badge-dot {
+      position: absolute;
+      top: 2px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--terra-main);
+    }
+
+    /* ==========================================================================
+       5. MAIN CONTAINER & TELEMETRY HERO BANNER
+       ========================================================================== */
+    .main-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .main-container {
+        padding: 20px 24px;
+        gap: 16px;
+      }
+    }
+
+    /* Interactive Telemetry & Mission Card */
+    .telemetry-hero {
+      background: linear-gradient(145deg, #09111E 0%, #102033 55%, #163329 100%);
+      color: #F1F5F9;
+      border-radius: 20px;
+      padding: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 8px 22px rgba(7, 12, 20, 0.28);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .telemetry-hero-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .telemetry-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #38BDF8;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .telemetry-big-pct {
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+
+    .telemetry-xp-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #10B981;
+      margin-top: 4px;
+    }
+
+    .telemetry-rank-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background-color: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #7DD3FC;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    /* Countdown Pills Strip inside Hero */
+    .countdown-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .cd-pill {
+      background-color: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+
+    .cd-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94A3B8;
+      text-transform: uppercase;
+    }
+
+    .cd-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #F8FAFC;
+      margin-top: 2px;
+    }
+
+    /* Guardrail Attention Cards */
+    .guardrail-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .guardrail-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .alert-panel {
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--hairline);
+      border-left-width: 5px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .alert-terra {
+      background-color: var(--terra-tint);
+      border-left-color: var(--terra-main);
+      color: var(--terra-ink);
+    }
+
+    .alert-ochre {
+      background-color: var(--ochre-tint);
+      border-left-color: var(--ochre-main);
+      color: var(--ochre-ink);
+    }
+
+    .alert-slate {
+      background-color: var(--slate-tint);
+      border-left-color: var(--slate-main);
+      color: var(--slate-ink);
+    }
+
+    .alert-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .alert-copy {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* Standard Analogue Card */
+    .card {
+      background-color: var(--surface-card);
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    /* ==========================================================================
+       6. STAMPS, XP BADGES & TACTILE CHECKBOX ROWS
+       ========================================================================== */
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--hairline);
+      white-space: nowrap;
+    }
+
+    .stamp-dofirst { background-color: var(--terra-tint); color: var(--terra-ink); }
+    .stamp-core { background-color: var(--forest-tint); color: var(--forest-ink); }
+    .stamp-summary { background-color: var(--ochre-tint); color: var(--ochre-ink); }
+    .stamp-overlap { background-color: var(--slate-tint); color: var(--slate-ink); }
+    .stamp-neutral { background-color: var(--surface-card); color: var(--ink-secondary); }
+    .stamp-xp {
+      background-color: var(--forest-deep);
+      color: #FFFFFF;
+      border-color: var(--forest-deep);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px;
+      border-radius: 12px;
+      background-color: var(--surface-tonal);
+      border: 1px solid var(--hairline);
+      transition: opacity 0.15s ease;
+    }
+
+    .check-row + .check-row {
+      margin-top: 8px;
+    }
+
+    .check-row.done {
+      opacity: 0.62;
+    }
+
+    .check-row.next-up {
+      background-color: var(--ochre-tint);
+      border-color: var(--ochre-main);
+    }
+
+    .tactile-box {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      border: 2px solid var(--hairline-strong);
+      background-color: var(--surface-card);
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .tactile-box:checked {
+      background-color: var(--forest-deep);
+      border-color: var(--forest-deep);
+    }
+
+    .tactile-box:checked::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      background-color: #FFFFFF;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+
+    .row-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .row-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink-primary);
+    }
+
+    .check-row.done .row-title {
+      text-decoration: line-through;
+    }
+
+    .row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .dot-meter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-card);
+      cursor: pointer;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    .p-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--surface-tonal-strong);
+      border: 1px solid var(--hairline-strong);
+    }
+
+    .p-dot.filled {
+      background-color: var(--terra-main);
+      border-color: var(--terra-main);
+    }
+
+    .row-action-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-card);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    /* ==========================================================================
+       7. REWARD COUNTER & VAULT (PIZZA, MOVIES, FAST FOOD & CHIPS)
+       ========================================================================== */
+    .reward-summary-banner {
+      background-color: var(--forest-deep);
+      color: var(--forest-cream);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-hero);
+    }
+
+    .reward-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .reward-kpi {
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 9px 8px;
+      text-align: center;
+    }
+
+    .reward-kpi-num {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .reward-kpi-lbl {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      opacity: 0.85;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .treat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .treat-card {
+      background-color: var(--surface-tonal);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .treat-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--hairline);
+    }
+
+    .treat-icon-wrap svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .treat-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .treat-desc {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    .btn-redeem {
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      background-color: var(--terra-main);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-redeem:disabled {
+      background-color: var(--surface-card);
+      color: var(--ink-secondary);
+      border: 1px solid var(--hairline);
+      cursor: not-allowed;
+    }
+
+    .milestone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px;
+      border-radius: 12px;
+      background-color: var(--surface-tonal);
+      border: 1px solid var(--hairline);
+    }
+
+    .milestone-row + .milestone-row {
+      margin-top: 8px;
+    }
+
+    .milestone-row.unlocked {
+      background-color: var(--forest-tint);
+      border-color: var(--forest-deep);
+    }
+
+    /* ==========================================================================
+       8. FUTURISTIC SCI-FI STATS & OVERALL PERCENTAGE HUD OVERLAY
+       ========================================================================== */
+    .hud-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: var(--hud-bg);
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--hud-text);
+      overflow-y: auto;
+      padding: 14px 14px 36px;
+    }
+
+    .hud-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--hud-border);
+    }
+
+    .hud-title {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--hud-cyan);
+    }
+
+    .hud-close-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--hud-border);
+      background-color: var(--hud-panel);
+      color: var(--hud-text);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .hud-orbital-card {
+      background: radial-gradient(circle at top, #12243D 0%, var(--hud-panel) 72%);
+      border: 1px solid var(--hud-border);
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.14);
+    }
+
+    .hud-orbital-svg {
+      width: 230px;
+      height: 230px;
+      margin: 0 auto;
+      display: block;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .hud-spin-ring {
+      transform-origin: 115px 115px;
+      animation: spinSlow 28s linear infinite;
+    }
+
+    .hud-rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background-color: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34D399;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .hud-stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .hud-stat-tile {
+      background-color: var(--hud-panel);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .hud-stat-num {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .hud-stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--hud-muted);
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .hud-panel-box {
+      background-color: var(--hud-panel);
+      border: 1px solid var(--hud-border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .hud-bar-row {
+      margin-top: 10px;
+    }
+
+    .hud-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .hud-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .hud-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* ==========================================================================
+       9. SEGMENTED CONTROLS, CHIPS, TIMER DIAL & RULED NOTEBOOK
+       ========================================================================== */
+    .segmented-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: var(--surface-tonal);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      padding: 8px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background-color: var(--surface-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+    }
+
+    .chip-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .chip-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-card);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background-color: var(--forest-deep);
+      color: #FFFFFF;
+      border-color: var(--forest-deep);
+    }
+
+    .timer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+    }
+
+    .gauge-svg {
+      width: 215px;
+      height: 215px;
+    }
+
+    .timer-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-primary {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 12px;
+      border: none;
+      background-color: var(--terra-main);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-tonal {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-tonal);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-danger {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--terra-main);
+      background-color: var(--terra-tint);
+      color: var(--terra-ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      width: 100%;
+    }
+
+    .preset-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-tonal);
+      color: var(--ink-primary);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .preset-btn span {
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .sub-pill-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .sub-pill {
+      padding: 7px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--hairline);
+      background-color: var(--surface-tonal);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .sub-pill.active {
+      background-color: var(--forest-deep);
+      color: #FFFFFF;
+      border-color: var(--forest-deep);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-strong);
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .ruled-textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-strong);
+      background-color: var(--bg-paper);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 25px,
+        var(--hairline) 26px
+      );
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 26px;
+      resize: none;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .error-entry {
+      padding: 12px;
+      border-radius: 12px;
+      background-color: var(--surface-tonal);
+      border: 1px solid var(--hairline);
+    }
+
+    .error-entry + .error-entry {
+      margin-top: 8px;
+    }
+
+    .error-pre {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background-color: var(--surface-card);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ==========================================================================
+       10. BOTTOM SHEETS & FLOATING +XP TOAST
+       ========================================================================== */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(15, 14, 12, 0.62);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .scrim {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background-color: var(--surface-card);
+      border-top: 1px solid var(--hairline-strong);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 24px;
+      box-shadow: var(--shadow-sheet);
+    }
+
+    @media (min-width: 640px) {
+      .sheet {
+        border: 1px solid var(--hairline-strong);
+        border-radius: 20px;
+        padding: 20px;
+      }
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background-color: var(--hairline-strong);
+      margin: 0 auto 14px;
+    }
+
+    @media (min-width: 640px) {
+      .sheet-handle {
+        display: none;
+      }
+    }
+
+    .xp-toast {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 80;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0F233C 0%, #1E3A22 100%);
+      border: 1px solid #38BDF8;
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    @media (min-width: 768px) {
+      .xp-toast {
+        bottom: 22px;
+      }
+    }
+
+    .xp-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- ========================================================================
+       TOP BAR WITH GLOWING STATS HUD BUTTON & LIVE REWARD COUNTER
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="hud-launch-btn" onclick="openStatsHud()" aria-label="Open Futuristic Stats HUD">
+        <span class="hud-pulse-dot"></span>
+        <span>STATS HUD · <span id="topbar-pct">0.0%</span></span>
+      </button>
+
+      <button class="reward-pill-btn" onclick="switchTab('rewards')" aria-label="Open Reward Vault">
+        <span>REWARDS</span>
+        <span id="topbar-rewards-badge">0</span>
+      </button>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="openBackupSheet()" title="Storage, Backup & Reset" aria-label="Storage and Backup">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      </button>
+      <button class="icon-btn" onclick="openBackupSheet(true)" title="Reset Everything to 0%" aria-label="Reset Progress">
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle Paper / Charcoal Mode" aria-label="Toggle Theme">
+        <svg id="theme-icon-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MATERIAL 3 NAVIGATION BAR (5 TABS)
+       ======================================================================== -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button class="nav-item active" data-tab="today" onclick="switchTab('today')">
+      <span class="nav-pill">
+        <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </span>
+      <span>Today</span>
+    </button>
+    <button class="nav-item" data-tab="plan" onclick="switchTab('plan')">
+      <span class="nav-pill">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </span>
+      <span>12-Wk Plan</span>
+    </button>
+    <button class="nav-item" data-tab="timer" onclick="switchTab('timer')">
+      <span class="nav-pill">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><line x1="10" y1="2" x2="14" y2="2"/></svg>
+      </span>
+      <span>Timer</span>
+    </button>
+    <button class="nav-item" data-tab="errors" onclick="switchTab('errors')">
+      <span class="nav-pill">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </span>
+      <span>Error Log</span>
+    </button>
+    <button class="nav-item" data-tab="rewards" onclick="switchTab('rewards')">
+      <span class="nav-pill">
+        <span id="nav-reward-dot" class="nav-badge-dot hidden"></span>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+      </span>
+      <span>Rewards</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- ======================================================================
+         TAB 1: TODAY (TELEMETRY CARD + COUNTDOWNS + XP DAILY PROTOCOL)
+         ====================================================================== -->
+    <section id="view-today" class="view-section">
+
+      <!-- Interactive Overall Percentage & XP Telemetry Card (Opens Stats HUD) -->
+      <div class="telemetry-hero" onclick="openStatsHud()">
+        <div class="telemetry-hero-grid">
+          <div>
+            <div class="telemetry-kicker">OVERALL READINESS · TAP FOR SCI-FI HUD ↗</div>
+            <div class="telemetry-big-pct" id="hero-big-pct">0.0%</div>
+            <div class="telemetry-xp-sub" id="hero-xp-readout">0 / 12,000 XP · 0 SPENDABLE XP</div>
+            <div class="telemetry-rank-badge" id="hero-rank-badge">RANK: INITIATE</div>
+          </div>
+
+          <!-- Mini Live Orbital Ring -->
+          <svg width="86" height="86" viewBox="0 0 90 90" style="flex-shrink: 0;">
+            <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7" />
+            <circle id="hero-mini-arc" cx="45" cy="45" r="36" fill="none" stroke="#38BDF8"
+                    stroke-width="7" stroke-linecap="round"
+                    stroke-dasharray="226.19" stroke-dashoffset="226.19"
+                    transform="rotate(-90 45 45)" />
+            <text x="45" y="49" text-anchor="middle" class="mono" style="font-size: 12px; font-weight: 800; fill: #FFFFFF;" id="hero-ring-txt">0%</text>
+          </svg>
+        </div>
+
+        <!-- Countdown Milestones Strip -->
+        <div class="countdown-strip">
+          <div class="cd-pill">
+            <div class="cd-label">Coverage Cutoff</div>
+            <div class="cd-val" id="cd-jan10">Jan 10</div>
+          </div>
+          <div class="cd-pill">
+            <div class="cd-label">Prac + JEE Run</div>
+            <div class="cd-val" id="cd-jan20">Jan 20–30</div>
+          </div>
+          <div class="cd-pill">
+            <div class="cd-label">HSC Boards</div>
+            <div class="cd-val" id="cd-feb8">Feb 08–20</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guardrail Attention Panels -->
+      <div class="guardrail-grid" style="margin-top: 12px;">
+        <div class="alert-panel alert-terra">
+          <div class="alert-kicker">JEE HARD CAP: 30 MIN/DAY MAX</div>
+          <div class="alert-copy">Treat Jan 22–30 JEE Session 1 as a dry run (~10 net correct). Never let JEE steal board prep.</div>
+        </div>
+        <div class="alert-panel alert-ochre">
+          <div class="alert-kicker">90%+ TARGET &amp; PORTAL CHECK</div>
+          <div class="alert-copy">Aim 62/70 Phy &amp; Chem, 72/80 Maths + English 80+20. Verify nta.ac.in &amp; mahacet.org.</div>
+        </div>
+      </div>
+
+      <!-- Daily Execution Protocol (+40 XP per block) -->
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-header">
+          <div>
+            <div class="kicker">DAILY TIMETABLE · +40 XP PER BLOCK</div>
+            <div class="card-title">Today's Execution Protocol</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <button class="chip active" id="btn-mode-weekday" onclick="setDayMode('weekday')">Weekday</button>
+            <button class="chip" id="btn-mode-sunday" onclick="setDayMode('sunday')">Sunday</button>
+          </div>
+        </div>
+
+        <div id="protocol-weekday-list"></div>
+
+        <div id="protocol-sunday-box" class="hidden">
+          <div class="check-row ${state.sundayDone?.sunA ? 'done' : ''}" id="sunday-row-a">
+            <input type="checkbox" class="tactile-box" id="chk-sun-a" onchange="toggleSundayBlock('sunA')" />
+            <div class="row-body" onclick="toggleSundayBlock('sunA')">
+              <div class="row-title">Alternate Sunday A: Sit one strict 3-hr timed Board Paper (+40 XP)</div>
+              <div class="row-meta"><span class="stamp stamp-xp">+40 XP</span><span class="stamp stamp-neutral">Rest of day off</span></div>
+            </div>
+          </div>
+          <div class="check-row" id="sunday-row-b" style="margin-top: 8px;">
+            <input type="checkbox" class="tactile-box" id="chk-sun-b" onchange="toggleSundayBlock('sunB')" />
+            <div class="row-body" onclick="toggleSundayBlock('sunB')">
+              <div class="row-title">Alternate Sunday B: Coaching Test + Log 3 Mistakes (+40 XP)</div>
+              <div class="row-meta"><span class="stamp stamp-xp">+40 XP</span><span class="stamp stamp-neutral">Wk 9: 2 JEE Mocks</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hairline);">
+          <span class="mono" style="font-size: 11px; font-weight: 700; color: var(--ink-secondary);" id="daily-count-label">0/9 blocks checked</span>
+          <button class="row-action-btn" onclick="resetDailyBlocks()">Reset Day</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: 12-WK PLAN (48 CHAPTERS + 5-STEP PROTOCOL = +200 XP / CHAPTER)
+         ====================================================================== -->
+    <section id="view-plan" class="view-section hidden">
+      <div class="segmented-bar">
+        <button class="seg-btn active" data-subview="weeks" onclick="setSyllabusSub('weeks')">Weeks 1–12 Roadmap</button>
+        <button class="seg-btn" data-subview="triage" onclick="setSyllabusSub('triage')">All 48 Chapters Triage</button>
+      </div>
+
+      <div id="sub-weeks" style="margin-top: 12px;">
+        <div class="chip-rail" id="week-pills-rail"></div>
+        <div class="card" style="margin-top: 8px;" id="week-detail-card"></div>
+
+        <div class="alert-panel alert-terra" style="margin-top: 12px;">
+          <div class="alert-kicker">FEB 8 – FEB 20 HSC THEORY EXAM WINDOW</div>
+          <div class="alert-copy">
+            Feb 08 English · Feb 12 Physics (Feb 9–11 Phy-only) · Feb 16 Chemistry (Feb 13–15 Chem-only) · Feb 20 Maths (Feb 17–19 Math-only).
+          </div>
+        </div>
+      </div>
+
+      <div id="sub-triage" class="hidden" style="margin-top: 12px;">
+        <div class="chip-rail" id="triage-filter-rail"></div>
+        <div class="card" style="margin-top: 8px;" id="triage-list-card"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: POMODORO SPRINT TIMER (+50 XP PER COMPLETED SPRINT)
+         ====================================================================== -->
+    <section id="view-timer" class="view-section hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="kicker" id="timer-kicker">ROTE / DRILL SPRINT</div>
+            <div class="card-title" id="timer-label">Cover-Write-Check Block</div>
+          </div>
+          <span class="stamp stamp-xp" id="timer-preset-tag">25 MIN · +50 XP</span>
+        </div>
+
+        <div class="timer-wrap">
+          <svg class="gauge-svg" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="102" fill="none" stroke="var(--hairline)" stroke-width="1" />
+            <g id="dial-ticks"></g>
+            <circle cx="110" cy="110" r="84" fill="none" stroke="var(--surface-tonal)" stroke-width="9" />
+            <circle id="timer-arc" cx="110" cy="110" r="84" fill="none" stroke="var(--terra-main)"
+                    stroke-width="9" stroke-linecap="round"
+                    stroke-dasharray="527.79" stroke-dashoffset="0"
+                    transform="rotate(-90 110 110)" />
+            <text x="110" y="108" text-anchor="middle" class="mono"
+                  style="font-size: 36px; font-weight: 800; fill: var(--ink-primary);" id="timer-readout">25:00</text>
+            <text x="110" y="130" text-anchor="middle" class="mono"
+                  style="font-size: 10px; font-weight: 700; fill: var(--ink-secondary);" id="timer-sub-readout">READY · 0 SPRINTS</text>
+          </svg>
+
+          <div class="timer-controls">
+            <button class="btn-primary" id="btn-timer-toggle" onclick="toggleTimer()">▶ Start Sprint</button>
+            <button class="btn-tonal" onclick="resetTimer()">Reset</button>
+          </div>
+
+          <button class="btn-tonal" style="width: 100%; margin-top: 10px;" onclick="logCompletedSprintManual()">
+            ✓ Log Completed Offline Sprint (+50 XP)
+          </button>
+
+          <div class="preset-grid">
+            <button class="preset-btn" onclick="selectPreset(25, 'ROTE / DRILL SPRINT', 'Cover-Write-Check Block')">
+              <strong>25m Rote / Drill</strong>
+              <span>3×25m morning or afternoon block</span>
+            </button>
+            <button class="preset-btn" onclick="selectPreset(10, 'REVIEW LADDER', 'Blank Paper Recall (1d / 3d / 7d)')">
+              <strong>10m Review Ladder</strong>
+              <span>10m per past chapter from blank</span>
+            </button>
+            <button class="preset-btn" onclick="selectPreset(20, 'ENGLISH / POWER NAP', 'Formats + Q&As or Max 20m Nap')">
+              <strong>20m English / Nap</strong>
+              <span>Daily formats or strict 20m cap</span>
+            </button>
+            <button class="preset-btn" onclick="selectPreset(30, 'JEE HARD CAP', '10 Triple-Overlap PYQs Max')">
+              <strong>30m JEE Hard Cap</strong>
+              <span>Max daily JEE dry-run allowance</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 4: RULED 3-LINE ERROR LOG (+35 XP PER MISTAKE LOGGED)
+         ====================================================================== -->
+    <section id="view-errors" class="view-section hidden">
+      <div class="alert-panel alert-terra" style="margin-bottom: 12px;">
+        <div class="alert-kicker">NIGHTLY 21:15 RITUAL · +35 XP PER ENTRY</div>
+        <div class="alert-copy">Log Today's 3 Mistakes — Capture the trap, exact Balbharati rule/formula, and next-time check for Week 11 redo.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="kicker">NEW MISTAKE CARD</div>
+            <div class="card-title">3-Line Error Entry</div>
+          </div>
+          <span class="stamp stamp-xp" id="error-count-stamp">0 LOGGED</span>
+        </div>
+
+        <form onsubmit="addErrorEntry(event)">
+          <div class="sub-pill-row" id="err-sub-pills">
+            <button type="button" class="sub-pill active" data-sub="Physics" onclick="selectErrSub('Physics')">Physics</button>
+            <button type="button" class="sub-pill" data-sub="Chemistry" onclick="selectErrSub('Chemistry')">Chemistry</button>
+            <button type="button" class="sub-pill" data-sub="Maths" onclick="selectErrSub('Maths')">Maths</button>
+            <button type="button" class="sub-pill" data-sub="English" onclick="selectErrSub('English')">English</button>
+          </div>
+          <input id="err-chap" type="text" class="input-field" placeholder="Chapter name (e.g. Wave Optics)" required />
+          <textarea id="err-text" rows="3" class="ruled-textarea" required
+                    placeholder="Line 1: Mistake / trap made&#10;Line 2: Exact formula / Balbharati rule&#10;Line 3: Check to do next time"></textarea>
+          <button type="submit" class="btn-primary" style="width: 100%;">+ Pin to Error Log (+35 XP)</button>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-header">
+          <div class="card-title">Saved Error Cards</div>
+          <span class="kicker" id="redo-counter-label">0 TO REDO</span>
+        </div>
+        <div id="error-list-container"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 5: REWARD COUNTER & VAULT (PIZZA, MOVIES, FAST FOOD & CHIPS)
+         ====================================================================== -->
+    <section id="view-rewards" class="view-section hidden">
+
+      <!-- Reward Counter Summary Banner -->
+      <div class="reward-summary-banner">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="kicker" style="color: #A7F3D0;">TREAT VAULT &amp; REWARD COUNTER</span>
+          <span class="stamp" style="background: rgba(255,255,255,0.14); color: #FFF; border-color: rgba(255,255,255,0.25);">SPENDING NEVER LOWERS %</span>
+        </div>
+        <div style="font-size: 17px; font-weight: 800; margin-top: 4px;">Earn XP → Claim Pizza, Movies, Fast Food &amp; Chips</div>
+
+        <div class="reward-kpi-grid">
+          <div class="reward-kpi">
+            <div class="reward-kpi-num" id="rew-spendable-xp">0</div>
+            <div class="reward-kpi-lbl">Spendable XP</div>
+          </div>
+          <div class="reward-kpi">
+            <div class="reward-kpi-num" id="rew-unclaimed-tokens">0</div>
+            <div class="reward-kpi-lbl">Milestone Tokens</div>
+          </div>
+          <div class="reward-kpi">
+            <div class="reward-kpi-num" id="rew-claimed-total">0</div>
+            <div class="reward-kpi-lbl">Treats Claimed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- XP Treat Redemption Counter -->
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-header">
+          <div>
+            <div class="kicker">INSTANT XP REDEMPTION SHOP</div>
+            <div class="card-title">Redeem Spendable XP for Treats</div>
+          </div>
+          <span class="stamp stamp-neutral" id="shop-xp-tag">0 XP AVAIL</span>
+        </div>
+        <div class="treat-grid" id="treat-shop-grid"></div>
+      </div>
+
+      <!-- Achievement Milestone Unlocks -->
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-header">
+          <div>
+            <div class="kicker">LIFETIME XP MILESTONE TOKENS</div>
+            <div class="card-title">Achievement Treat Unlocks</div>
+          </div>
+          <span class="stamp stamp-core" id="milestone-progress-tag">0 / 6</span>
+        </div>
+        <div id="milestone-list-container"></div>
+      </div>
+
+      <!-- Stamped Analog Treat Receipt Log -->
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-header">
+          <div>
+            <div class="kicker">STAMPED REWARD RECEIPT</div>
+            <div class="card-title">Claimed Treats History</div>
+          </div>
+          <span class="kicker" id="receipt-count-tag">0 RECEIPTS</span>
+        </div>
+        <div id="reward-receipt-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       FUTURISTIC SCI-FI STATS & OVERALL PERCENTAGE HUD MODAL
+       ======================================================================== -->
+  <div id="stats-hud-modal" class="hud-overlay hidden" role="dialog" aria-modal="true" aria-label="Futuristic Stats Telemetry HUD">
+    <div class="hud-inner">
+      <div class="hud-header">
+        <div>
+          <div class="hud-title">ORBITAL TELEMETRY // READINESS HUD</div>
+          <div class="mono" style="font-size: 10px; color: var(--hud-muted);">TARGET POOL: 12,000 XP = 100.0% BOARD &amp; CET MASTERY</div>
+        </div>
+        <button class="hud-close-btn" onclick="closeStatsHud()">✕ CLOSE HUD</button>
+      </div>
+
+      <!-- Central Orbital Plasma Ring -->
+      <div class="hud-orbital-card">
+        <svg class="hud-orbital-svg" viewBox="0 0 230 230">
+          <defs>
+            <linearGradient id="hudPlasmaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8" />
+              <stop offset="55%" stop-color="#10B981" />
+              <stop offset="100%" stop-color="#F59E0B" />
+            </linearGradient>
+          </defs>
+          <!-- Outer rotating dashed radar ring -->
+          <circle class="hud-spin-ring" cx="115" cy="115" r="106" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="1.2" stroke-dasharray="6 6" />
+          <circle cx="115" cy="115" r="95" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
+          <!-- Base track -->
+          <circle cx="115" cy="115" r="82" fill="none" stroke="rgba(56,189,248,0.14)" stroke-width="12" />
+          <!-- Dynamic Plasma Progress Arc -->
+          <circle id="hud-main-arc" cx="115" cy="115" r="82" fill="none" stroke="url(#hudPlasmaGrad)"
+                  stroke-width="12" stroke-linecap="round"
+                  stroke-dasharray="515.22" stroke-dashoffset="515.22"
+                  transform="rotate(-90 115 115)" />
+          <!-- Center Readout -->
+          <text x="115" y="106" text-anchor="middle" class="mono" style="font-size: 32px; font-weight: 800; fill: #FFFFFF;" id="hud-pct-text">0.0%</text>
+          <text x="115" y="126" text-anchor="middle" class="mono" style="font-size: 10.5px; font-weight: 700; fill: #38BDF8;" id="hud-xp-text">0 / 12,000 XP</text>
+          <text x="115" y="143" text-anchor="middle" class="mono" style="font-size: 9px; font-weight: 700; fill: #7C92B0;">READINESS INDEX</text>
+        </svg>
+
+        <div class="hud-rank-pill" id="hud-rank-pill">RANK TIER 01 // INITIATE</div>
+      </div>
+
+      <!-- 4 Live Telemetry Counters -->
+      <div class="hud-stat-grid">
+        <div class="hud-stat-tile">
+          <div class="hud-stat-num" id="hud-stat-chapters">0 / 48</div>
+          <div class="hud-stat-lbl">Chapters Done</div>
+        </div>
+        <div class="hud-stat-tile">
+          <div class="hud-stat-num" id="hud-stat-sprints">0</div>
+          <div class="hud-stat-lbl">Sprints Logged</div>
+        </div>
+        <div class="hud-stat-tile">
+          <div class="hud-stat-num" id="hud-stat-errors">0</div>
+          <div class="hud-stat-lbl">Mistakes Logged</div>
+        </div>
+        <div class="hud-stat-tile">
+          <div class="hud-stat-num" id="hud-stat-rewards">0</div>
+          <div class="hud-stat-lbl">Treats Earned</div>
+        </div>
+      </div>
+
+      <!-- Subject Mastery Telemetry Bars -->
+      <div class="hud-panel-box">
+        <div class="mono" style="font-size: 11px; font-weight: 800; color: var(--hud-cyan); letter-spacing: 0.06em;">SUBJECT MASTERY TELEMETRY</div>
+        <div id="hud-subject-bars"></div>
+      </div>
+
+      <!-- XP Source Breakdown Bars -->
+      <div class="hud-panel-box">
+        <div class="mono" style="font-size: 11px; font-weight: 800; color: var(--hud-emerald); letter-spacing: 0.06em;">XP ENGINE CONTRIBUTION BREAKDOWN</div>
+        <div id="hud-xp-breakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BOTTOM SHEET: 5-STEP PER-CHAPTER PROTOCOL
+       ======================================================================== -->
+  <div id="chapter-sheet" class="scrim hidden" onclick="if(event.target===this) closeChapterSheet()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-header">
+        <div>
+          <div class="kicker" id="sheet-ch-meta">WEEK 1 · PHYSICS</div>
+          <div class="card-title" style="font-size: 16px;" id="sheet-ch-title">Chapter Name</div>
+        </div>
+        <button class="icon-btn" onclick="closeChapterSheet()" aria-label="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="sheet-steps-list"></div>
+
+      <div class="alert-panel alert-slate" style="margin-top: 12px;" id="sheet-ch-rule"></div>
+
+      <div style="display: flex; gap: 8px; margin-top: 14px;">
+        <button class="btn-tonal" style="flex: 1;" onclick="logErrorFromSheet()">Log 3-Line Error (+35 XP)</button>
+        <button class="btn-primary" style="flex: 1;" onclick="closeChapterSheet()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BOTTOM SHEET: STORAGE, BACKUP & RESET EVERYTHING TO 0%
+       ======================================================================== -->
+  <div id="backup-sheet" class="scrim hidden" onclick="if(event.target===this) closeBackupSheet()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-header">
+        <div>
+          <div class="kicker">OFFLINE PWA · BACKUP &amp; RESET</div>
+          <div class="card-title" style="font-size: 16px;">Storage &amp; Reset Controls</div>
+        </div>
+        <button class="icon-btn" onclick="closeBackupSheet()" aria-label="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div style="padding: 10px 12px; border-radius: 12px; background-color: var(--surface-tonal); border: 1px solid var(--hairline); margin-bottom: 12px;">
+        <div class="mono" style="font-size: 11px; font-weight: 800;" id="storage-persist-status">Checking Storage Protection...</div>
+        <div style="font-size: 11.5px; color: var(--ink-secondary); margin-top: 2px;">Install via Chrome ⋮ → Add to Home screen to lock data permanently on Android.</div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <button class="btn-tonal" onclick="exportBackupJson()">Export JSON</button>
+        <label class="btn-tonal" style="cursor: pointer;">
+          Import JSON
+          <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div style="padding-top: 12px; border-top: 1px dashed var(--hairline);">
+        <button id="btn-reset-arm" class="btn-danger" onclick="armResetConfirm()">Reset Everything to 0%</button>
+        <div id="reset-confirm-row" class="hidden" style="margin-top: 8px;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--terra-ink); margin-bottom: 8px;">
+            Wipe all XP, percentage progress, chapters, sprints, error logs, and reward receipts back to 0?
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button class="btn-tonal" onclick="cancelResetConfirm()">Cancel</button>
+            <button class="btn-primary" onclick="executeFullReset()">Yes, Reset to 0%</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating +XP Toast -->
+  <div id="xp-toast" class="xp-toast">+20 XP</div>
+
+  <script>
+    const STORAGE_KEY = 'hsc_m3_gamified_hud_v1';
+    const TARGET_TOTAL_XP = 12000;
+
+    // ========================================================================
+    // 1. ZERO-STATE SYLLABUS, REWARDS & BLUEPRINT DATA
+    // ========================================================================
+    const CHAPTERS_TEMPLATE = [
+      // Week 1
+      { id: 'p1', wk: 1, sub: 'Physics', name: 'Wave Optics', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'p2', wk: 1, sub: 'Physics', name: 'Electrostatics', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c1', wk: 1, sub: 'Chemistry', name: 'Chemical Thermodynamics', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c2', wk: 1, sub: 'Chemistry', name: 'Groups 16, 17 & 18 (p-block)', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm1', wk: 1, sub: 'Maths', name: 'Differentiation', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm2', wk: 1, sub: 'Maths', name: 'Mathematical Logic', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+
+      // Week 2
+      { id: 'p3', wk: 2, sub: 'Physics', name: 'Current Electricity', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'p4', wk: 2, sub: 'Physics', name: 'Electromagnetic Induction (EMI)', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c3', wk: 2, sub: 'Chemistry', name: 'Aldehydes, Ketones & Carboxylic Acids', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c4', wk: 2, sub: 'Chemistry', name: 'Electrochemistry', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm3', wk: 2, sub: 'Maths', name: 'Applications of Derivatives', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm4', wk: 2, sub: 'Maths', name: 'Matrices', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+
+      // Week 3
+      { id: 'p5', wk: 3, sub: 'Physics', name: 'Magnetic Fields due to Electric Current', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'p6', wk: 3, sub: 'Physics', name: 'AC Circuits', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c5', wk: 3, sub: 'Chemistry', name: 'd & f Block Elements', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c6', wk: 3, sub: 'Chemistry', name: 'Halogen Derivatives', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm5', wk: 3, sub: 'Maths', name: 'Indefinite Integration', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm6', wk: 3, sub: 'Maths', name: 'Trigonometric Functions', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+
+      // Week 4
+      { id: 'p7', wk: 4, sub: 'Physics', name: 'Thermodynamics', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'p8', wk: 4, sub: 'Physics', name: 'Rotational Dynamics', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c7', wk: 4, sub: 'Chemistry', name: 'Coordination Compounds', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c8', wk: 4, sub: 'Chemistry', name: 'Alcohols, Phenols & Ethers', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'm7', wk: 4, sub: 'Maths', name: 'Definite Integration', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm8', wk: 4, sub: 'Maths', name: 'Vectors', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+
+      // Week 5
+      { id: 'p9', wk: 5, sub: 'Physics', name: 'KTG & Radiation (Radiation summary)', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'p10', wk: 5, sub: 'Physics', name: 'Mechanical Properties of Fluids', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c9', wk: 5, sub: 'Chemistry', name: 'Solutions', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c10', wk: 5, sub: 'Chemistry', name: 'Chemical Kinetics', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm9', wk: 5, sub: 'Maths', name: 'Line & Plane', priority: 'DO FIRST', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm10', wk: 5, sub: 'Maths', name: 'Pair of Straight Lines', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+
+      // Week 6
+      { id: 'p11', wk: 6, sub: 'Physics', name: 'Oscillations', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'p12', wk: 6, sub: 'Physics', name: 'Superposition of Waves', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c11', wk: 6, sub: 'Chemistry', name: 'Ionic Equilibria', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c12', wk: 6, sub: 'Chemistry', name: 'Solid State', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'm11', wk: 6, sub: 'Maths', name: 'Differential Equations', priority: 'DO FIRST', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'm12', wk: 6, sub: 'Maths', name: 'Application of Definite Integration', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+
+      // Week 7
+      { id: 'p13', wk: 7, sub: 'Physics', name: 'Dual Nature of Radiation & Matter', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'p14', wk: 7, sub: 'Physics', name: 'Structure of Atoms & Nuclei', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'c13', wk: 7, sub: 'Chemistry', name: 'Amines', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c14', wk: 7, sub: 'Chemistry', name: 'Biomolecules', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'm13', wk: 7, sub: 'Maths', name: 'Probability & Binomial Distribution', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'm14', wk: 7, sub: 'Maths', name: 'Linear Programming (LPP)', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+
+      // Week 8
+      { id: 'p15', wk: 8, sub: 'Physics', name: 'Semiconductor Devices', priority: 'CORE', overlap: 'TRIPLE OVERLAP', done: false, steps: [false, false, false, false, false] },
+      { id: 'p16', wk: 8, sub: 'Physics', name: 'Magnetic Materials', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c15', wk: 8, sub: 'Chemistry', name: 'Polymer Chemistry', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'c16', wk: 8, sub: 'Chemistry', name: 'Green Chemistry & Nanochemistry', priority: 'SUMMARY', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] },
+      { id: 'm15', wk: 8, sub: 'Maths', name: 'Class 11 CET Patch (Sets, Straight Line, Circle)', priority: 'CORE', overlap: 'CLASS 11 PATCH', done: false, steps: [false, false, false, false, false] },
+      { id: 'm16', wk: 8, sub: 'Maths', name: 'Jan 10 Cutoff Catch-up & Formula Audit', priority: 'CORE', overlap: 'BOARD + CET', done: false, steps: [false, false, false, false, false] }
+    ];
+
+    const PHASE2_TEMPLATE = {
+      9: {
+        dates: 'Jan 11 – Jan 17',
+        title: 'Timed Board Papers & Practical Journals',
+        tasks: [
+          { label: 'Physics: 3 Timed Board Papers (3 hrs each)', done: false },
+          { label: 'Chemistry: 3 Timed Board Papers (3 hrs each)', done: false },
+          { label: 'Maths: 3 Timed Board Papers (3 hrs each)', done: false },
+          { label: 'Sundays Only: 2 JEE Main Mocks', done: false },
+          { label: 'Finish & certify all Practical Journals before Jan 20', done: false }
+        ]
+      },
+      10: {
+        dates: 'Jan 18 – Jan 24',
+        title: 'Practicals Start (Jan 20) & JEE Window 1',
+        tasks: [
+          { label: 'HSC Practicals / Orals (Target 28/30)', done: false },
+          { label: 'Day before JEE: Recall only (no heavy study)', done: false },
+          { label: 'JEE Main Session 1 Dry Run (target ~10+ net correct)', done: false },
+          { label: 'Maintain 3-hour daily study floor', done: false }
+        ]
+      },
+      11: {
+        dates: 'Jan 25 – Jan 31',
+        title: 'JEE Window Ends → Back to 5 Hrs + Error Redo',
+        tasks: [
+          { label: 'Restore 5-hour daily cadence after Jan 30', done: false },
+          { label: 'Maths & Chemistry full board paper sets', done: false },
+          { label: 'Redo every single trap in your 3-Line Error Log', done: false }
+        ]
+      },
+      12: {
+        dates: 'Feb 01 – Feb 07',
+        title: 'Final Paper Sets, Blank Recall & English Ramp',
+        tasks: [
+          { label: 'Last paper set per subject (Physics, Chemistry, Maths)', done: false },
+          { label: 'Written recall from blank: derivations, reactions, formulas', done: false },
+          { label: 'English: 45 min/day (formats + Q&As for Feb 8)', done: false }
+        ]
+      }
+    };
+
+    const WEEK_RANGES = {
+      1: 'Nov 16 – Nov 22', 2: 'Nov 23 – Nov 29', 3: 'Nov 30 – Dec 06', 4: 'Dec 07 – Dec 13',
+      5: 'Dec 14 – Dec 20', 6: 'Dec 21 – Dec 27', 7: 'Dec 28 – Jan 03', 8: 'Jan 04 – Jan 10',
+      9: 'Jan 11 – Jan 17', 10: 'Jan 18 – Jan 24', 11: 'Jan 25 – Jan 31', 12: 'Feb 01 – Feb 07'
+    };
+
+    const PROTOCOL_STEPS = [
+      '1. Mark ~12 board repeaters from last 5–8 yrs papers (+20 XP)',
+      '2. Cover-write-check loops: Diagram + 5–7 steps (+20 XP)',
+      '3. Make 1 index card per chapter (+20 XP)',
+      '4. Drill PYQs: 10 Board + 10 CET/JEE (+20 XP)',
+      '5. Write 3-line error log (+20 XP)'
+    ];
+
+    const DAILY_SCHEDULE = [
+      { id: 'b1', time: '07:45', title: 'Wake, water, 10-min walk', preset: 10 },
+      { id: 'b2', time: '08:00–09:30', title: 'Rote block (3×25m): today\'s chapter Q&As, cover-write-check', preset: 25 },
+      { id: 'b3', time: '09:45–10:30', title: 'Review ladder: 10m each on 1d, 3d, 7d old chapters from blank', preset: 10 },
+      { id: 'b4', time: '10:30–13:00', title: 'Free: lunch, rest, English (20m/day from Wk 3), backlog', preset: 20 },
+      { id: 'b5', time: '13:00–14:30', title: 'Drill block (3×25m): 10 board PYQs + 10 CET/JEE PYQs', preset: 25 },
+      { id: 'b6', time: '14:30–17:00', title: 'Flex: nap (20m max), error log, JEE PYQs (30m hard cap)', preset: 30 },
+      { id: 'b7', time: '17:00–20:00', title: 'Coaching (note 5 key lines only)', preset: 25 },
+      { id: 'b8', time: '21:15–21:45', title: 'Light recall from blank paper + log 3 errors', preset: 30 },
+      { id: 'b9', time: '23:00', title: 'Sleep alarm (no all-nighters)', preset: 10 }
+    ];
+
+    // Custom Inline SVG Icons for Pizza, Movies, Fast Food & Chips
+    const TREAT_SVGS = {
+      chips: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14l-1.5 16h-11L5 4z"/><path d="M5 8h14"/><circle cx="12" cy="14" r="3"/></svg>`,
+      fastfood: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a1 1 0 0 1 1 1v.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 12.5V12a1 1 0 0 1 1-1z"/><path d="M5 11c0-3.5 3.1-6 7-6s7 2.5 7 6"/><path d="M4 15h16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2z"/></svg>`,
+      movie: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="7" y1="4" x2="9" y2="9"/><line x1="14" y1="4" x2="16" y2="9"/></svg>`,
+      pizza: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 19a18 18 0 0 0 20 0L12 2z"/><path d="M4.2 15.2a14 14 0 0 0 15.6 0"/><circle cx="11" cy="10" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="9" cy="13.5" r="1"/></svg>`
+    };
+
+    const TREAT_SHOP = [
+      { id: 'shop_chips', key: 'chips', name: 'Crunchy Chips & Cola', cost: 150, desc: 'Guilt-free spicy chips & cold drink break', bg: 'var(--ochre-tint)', fg: 'var(--ochre-ink)' },
+      { id: 'shop_fastfood', key: 'fastfood', name: 'Fast Food Burger / Fries', cost: 350, desc: 'Crispy burger, fries, or street snack treat', bg: 'var(--terra-tint)', fg: 'var(--terra-ink)' },
+      { id: 'shop_movie', key: 'movie', name: 'Full Movie Night Pass', cost: 600, desc: 'Watch any full movie or 2 episodes guilt-free', bg: 'var(--slate-tint)', fg: 'var(--slate-ink)' },
+      { id: 'shop_pizza', key: 'pizza', name: 'Hot Loaded Pizza', cost: 1000, desc: 'Cheesy hot pizza feast for heavy study grind', bg: 'var(--forest-tint)', fg: 'var(--forest-ink)' }
+    ];
+
+    const MILESTONES = [
+      { id: 'ms_100', xp: 100, key: 'chips', title: 'Crunchy Chips & Cola', sub: 'First 100 XP Spark' },
+      { id: 'ms_500', xp: 500, key: 'fastfood', title: 'Fast Food Treat', sub: '500 XP Momentum' },
+      { id: 'ms_1500', xp: 1500, key: 'movie', title: 'Full Movie Night', sub: '1,500 XP Consistency' },
+      { id: 'ms_3500', xp: 3500, key: 'pizza', title: 'Loaded Pizza Feast', sub: '3,500 XP Foundation' },
+      { id: 'ms_7500', xp: 7500, key: 'movie', title: 'Pizza + Movie Marathon', sub: '7,500 XP Syllabus Surge' },
+      { id: 'ms_12000', xp: 12000, key: 'pizza', title: 'Ultimate 90%+ Victory Feast', sub: '12,000 XP 100% Readiness' }
+    ];
+
+    function buildFreshZeroState() {
+      return {
+        theme: 'light',
+        tab: 'today',
+        syllabusSub: 'weeks',
+        selectedWeek: 1,
+        triageFilter: 'ALL',
+        dayMode: 'weekday',
+        selectedErrSub: 'Physics',
+        sprintsCompleted: 0,
+        spentXp: 0,
+        chapters: JSON.parse(JSON.stringify(CHAPTERS_TEMPLATE)),
+        phase2: JSON.parse(JSON.stringify(PHASE2_TEMPLATE)),
+        dailyDone: {},
+        sundayDone: { sunA: false, sunB: false },
+        errors: [],
+        claimedMilestones: {},
+        receipts: []
+      };
+    }
+
+    let state = buildFreshZeroState();
+
+    // ========================================================================
+    // 2. XP POINTS ENGINE & RANK CALCULATOR (STRICTLY 0 AT START)
+    // ========================================================================
+    function computeXpStats() {
+      let chapterStepsXp = 0;
+      let chapterBonusXp = 0;
+      let chaptersDoneCount = 0;
+
+      state.chapters.forEach(ch => {
+        const stepsCount = ch.steps.filter(Boolean).length;
+        chapterStepsXp += stepsCount * 20;
+        if (ch.done) {
+          chaptersDoneCount++;
+          chapterBonusXp += 100;
+        }
+      });
+
+      // Phase 2 mock/paper tasks also count (+50 XP each)
+      let phase2Xp = 0;
+      Object.values(state.phase2).forEach(wk => {
+        wk.tasks.forEach(t => { if (t.done) phase2Xp += 50; });
+      });
+
+      const chaptersTotalXp = chapterStepsXp + chapterBonusXp + phase2Xp;
+
+      const weekdayChecked = Object.values(state.dailyDone).filter(Boolean).length;
+      const sundayChecked = (state.sundayDone?.sunA ? 1 : 0) + (state.sundayDone?.sunB ? 1 : 0);
+      const dailyXp = (weekdayChecked + sundayChecked) * 40;
+
+      const sprintsXp = state.sprintsCompleted * 50;
+      const errorsXp = state.errors.length * 35;
+
+      const lifetimeXp = chaptersTotalXp + dailyXp + sprintsXp + errorsXp;
+      const spendableXp = Math.max(0, lifetimeXp - (state.spentXp || 0));
+      const pct = Math.min(100, (lifetimeXp / TARGET_TOTAL_XP) * 100);
+
+      let rank = 'INITIATE';
+      let rankTier = 'TIER 01 // INITIATE';
+      if (pct >= 90) { rank = '90%+ TITAN'; rankTier = 'TIER 05 // 90%+ TITAN'; }
+      else if (pct >= 65) { rank = 'ACE'; rankTier = 'TIER 04 // ACE'; }
+      else if (pct >= 35) { rank = 'STRATEGIST'; rankTier = 'TIER 03 // STRATEGIST'; }
+      else if (pct >= 10) { rank = 'CADET'; rankTier = 'TIER 02 // CADET'; }
+
+      const unlockedMilestones = MILESTONES.filter(m => lifetimeXp >= m.xp);
+      const unclaimedMilestones = unlockedMilestones.filter(m => !state.claimedMilestones[m.id]);
+
+      return {
+        lifetimeXp,
+        spendableXp,
+        pct,
+        pctStr: pct.toFixed(1) + '%',
+        rank,
+        rankTier,
+        chaptersDoneCount,
+        chaptersTotalXp,
+        dailyXp,
+        sprintsXp,
+        errorsXp,
+        unlockedCount: unlockedMilestones.length,
+        unclaimedCount: unclaimedMilestones.length,
+        totalTreatsEarned: state.receipts.length
+      };
+    }
+
+    // ========================================================================
+    // 3. PERSISTENCE, TOAST & COUNTDOWNS
+    // ========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...buildFreshZeroState(), ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      syncAllTelemetry();
+    }
+
+    function showXpToast(msg) {
+      const el = document.getElementById('xp-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._xpToastTimer);
+      window._xpToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function updateCountdowns() {
+      const now = new Date();
+      const diffDays = (targetStr) => {
+        const d = Math.ceil((new Date(targetStr) - now) / (1000 * 60 * 60 * 24));
+        return d > 0 ? `${d}d left` : 'Active';
+      };
+      document.getElementById('cd-jan10').textContent = `Jan 10 (${diffDays('2027-01-10T23:59:59')})`;
+      document.getElementById('cd-jan20').textContent = `Jan 20 (${diffDays('2027-01-20T09:00:00')})`;
+      document.getElementById('cd-feb8').textContent = `Feb 08 (${diffDays('2027-02-08T11:00:00')})`;
+    }
+
+    // ========================================================================
+    // 4. SYNC ALL TELEMETRY, TOP BAR, HERO & FUTURISTIC STATS HUD
+    // ========================================================================
+    function syncAllTelemetry() {
+      const stats = computeXpStats();
+
+      // Top bar pills
+      document.getElementById('topbar-pct').textContent = stats.pctStr;
+      document.getElementById('topbar-rewards-badge').textContent = `${stats.unclaimedCount > 0 ? stats.unclaimedCount + ' NEW · ' : ''}${stats.spendableXp} XP`;
+      document.getElementById('nav-reward-dot').classList.toggle('hidden', stats.unclaimedCount === 0);
+
+      // Today Hero Telemetry Card
+      document.getElementById('hero-big-pct').textContent = stats.pctStr;
+      document.getElementById('hero-xp-readout').textContent = `${stats.lifetimeXp.toLocaleString()} / 12,000 XP · ${stats.spendableXp.toLocaleString()} SPENDABLE XP`;
+      document.getElementById('hero-rank-badge').textContent = `RANK: ${stats.rank}`;
+      document.getElementById('hero-ring-txt').textContent = `${Math.round(stats.pct)}%`;
+
+      const miniCirc = 2 * Math.PI * 36;
+      document.getElementById('hero-mini-arc').style.strokeDashoffset = miniCirc * (1 - stats.pct / 100);
+
+      // Futuristic Stats HUD Modal
+      document.getElementById('hud-pct-text').textContent = stats.pctStr;
+      document.getElementById('hud-xp-text').textContent = `${stats.lifetimeXp.toLocaleString()} / 12,000 XP`;
+      document.getElementById('hud-rank-pill').textContent = `RANK ${stats.rankTier}`;
+
+      const hudCirc = 2 * Math.PI * 82;
+      document.getElementById('hud-main-arc').style.strokeDashoffset = hudCirc * (1 - stats.pct / 100);
+
+      document.getElementById('hud-stat-chapters').textContent = `${stats.chaptersDoneCount} / 48`;
+      document.getElementById('hud-stat-sprints').textContent = `${state.sprintsCompleted}`;
+      document.getElementById('hud-stat-errors').textContent = `${state.errors.length}`;
+      document.getElementById('hud-stat-rewards').textContent = `${stats.totalTreatsEarned}`;
+
+      // Subject Mastery Bars inside HUD
+      const subjects = [
+        { label: 'PHYSICS (16 CH)', sub: 'Physics', color: '#38BDF8' },
+        { label: 'CHEMISTRY (16 CH)', sub: 'Chemistry', color: '#10B981' },
+        { label: 'MATHS + CL11 PATCH (16 CH)', sub: 'Maths', color: '#F59E0B' }
+      ];
+      document.getElementById('hud-subject-bars').innerHTML = subjects.map(s => {
+        const list = state.chapters.filter(c => c.sub === s.sub);
+        const done = list.filter(c => c.done).length;
+        const p = Math.round((done / list.length) * 100);
+        return `
+          <div class="hud-bar-row">
+            <div class="hud-bar-top">
+              <span>${s.label}</span>
+              <span style="color: ${s.color};">${done}/${list.length} (${p}%)</span>
+            </div>
+            <div class="hud-bar-track">
+              <div class="hud-bar-fill" style="width: ${p}%; background-color: ${s.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // XP Breakdown Bars inside HUD
+      const xpSources = [
+        { label: 'CHAPTERS & PROTOCOL STEPS', val: stats.chaptersTotalXp, max: 10200, color: '#38BDF8' },
+        { label: 'POMODORO STUDY SPRINTS (+50 XP)', val: stats.sprintsXp, max: 1000, color: '#10B981' },
+        { label: 'DAILY ROUTINE BLOCKS (+40 XP)', val: stats.dailyXp, max: 500, color: '#F59E0B' },
+        { label: '3-LINE ERROR LOGS (+35 XP)', val: stats.errorsXp, max: 300, color: '#F472B6' }
+      ];
+      document.getElementById('hud-xp-breakdown').innerHTML = xpSources.map(src => {
+        const p = Math.min(100, Math.round((src.val / src.max) * 100));
+        return `
+          <div class="hud-bar-row">
+            <div class="hud-bar-top">
+              <span>${src.label}</span>
+              <span style="color: ${src.color};">${src.val.toLocaleString()} XP</span>
+            </div>
+            <div class="hud-bar-track">
+              <div class="hud-bar-fill" style="width: ${p}%; background-color: ${src.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Timer readout sync
+      const timerSub = document.getElementById('timer-sub-readout');
+      if (timerSub && !isRunning) timerSub.textContent = `READY · ${state.sprintsCompleted} SPRINTS`;
+    }
+
+    function openStatsHud() {
+      syncAllTelemetry();
+      document.getElementById('stats-hud-modal').classList.remove('hidden');
+    }
+
+    function closeStatsHud() {
+      document.getElementById('stats-hud-modal').classList.add('hidden');
+    }
+
+    // ========================================================================
+    // 5. THEME & TAB NAVIGATION
+    // ========================================================================
+    function applyTheme() {
+      document.body.setAttribute('data-theme', state.theme);
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#181715' : '#F4F0E8');
+      const svg = document.getElementById('theme-icon-svg');
+      svg.innerHTML = state.theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme();
+      saveState();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${tab}`);
+      });
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+      if (tab === 'rewards') renderRewardsView();
+      saveState();
+    }
+
+    // ========================================================================
+    // 6. TODAY TAB: DAILY SCHEDULE (+40 XP PER BLOCK)
+    // ========================================================================
+    function setDayMode(mode) {
+      state.dayMode = mode;
+      document.getElementById('btn-mode-weekday').classList.toggle('active', mode === 'weekday');
+      document.getElementById('btn-mode-sunday').classList.toggle('active', mode === 'sunday');
+      document.getElementById('protocol-weekday-list').classList.toggle('hidden', mode !== 'weekday');
+      document.getElementById('protocol-sunday-box').classList.toggle('hidden', mode !== 'sunday');
+      saveState();
+    }
+
+    function renderDailyProtocol() {
+      let doneCount = 0;
+      let firstUncheckedFound = false;
+
+      document.getElementById('protocol-weekday-list').innerHTML = DAILY_SCHEDULE.map(b => {
+        const done = !!state.dailyDone[b.id];
+        if (done) doneCount++;
+        const isNextUp = !done && !firstUncheckedFound;
+        if (isNextUp) firstUncheckedFound = true;
+
+        return `
+          <div class="check-row ${done ? 'done' : ''} ${isNextUp ? 'next-up' : ''}">
+            <input type="checkbox" class="tactile-box" ${done ? 'checked' : ''} onchange="toggleDailyBlock('${b.id}')" />
+            <div class="row-body" onclick="toggleDailyBlock('${b.id}')">
+              <div class="row-title">
+                ${isNextUp ? '<span class="stamp stamp-dofirst" style="margin-right: 4px;">NEXT</span>' : ''}
+                <span class="mono" style="font-weight: 800;">${b.time}</span> · ${b.title}
+              </div>
+              <div class="row-meta">
+                <span class="stamp stamp-xp">+40 XP</span>
+              </div>
+            </div>
+            <button class="row-action-btn" onclick="launchTimerFromBlock(${b.preset}, '${b.time}')">${b.preset}m</button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('chk-sun-a').checked = !!state.sundayDone?.sunA;
+      document.getElementById('chk-sun-b').checked = !!state.sundayDone?.sunB;
+      document.getElementById('sunday-row-a').classList.toggle('done', !!state.sundayDone?.sunA);
+      document.getElementById('sunday-row-b').classList.toggle('done', !!state.sundayDone?.sunB);
+
+      document.getElementById('daily-count-label').textContent = `${doneCount}/${DAILY_SCHEDULE.length} blocks checked`;
+    }
+
+    function toggleDailyBlock(id) {
+      const next = !state.dailyDone[id];
+      state.dailyDone[id] = next;
+      saveState();
+      renderDailyProtocol();
+      if (next) showXpToast('+40 XP · Daily Block Complete!');
+    }
+
+    function toggleSundayBlock(key) {
+      if (!state.sundayDone) state.sundayDone = { sunA: false, sunB: false };
+      const next = !state.sundayDone[key];
+      state.sundayDone[key] = next;
+      saveState();
+      renderDailyProtocol();
+      if (next) showXpToast('+40 XP · Sunday Milestone Complete!');
+    }
+
+    function resetDailyBlocks() {
+      state.dailyDone = {};
+      saveState();
+      renderDailyProtocol();
+      showXpToast('Daily checklist cleared');
+    }
+
+    // ========================================================================
+    // 7. 12-WK PLAN TAB: 48 CHAPTERS & 5-STEP PROTOCOL (+200 XP / CHAPTER)
+    // ========================================================================
+    function setSyllabusSub(sub) {
+      state.syllabusSub = sub;
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-subview') === sub));
+      document.getElementById('sub-weeks').classList.toggle('hidden', sub !== 'weeks');
+      document.getElementById('sub-triage').classList.toggle('hidden', sub !== 'triage');
+      renderSyllabus();
+      saveState();
+    }
+
+    function renderSyllabus() {
+      if (state.syllabusSub === 'weeks') renderWeeksView();
+      else renderTriageView();
+    }
+
+    function renderChapterCard(ch, showWeek = false) {
+      const pClass = ch.priority === 'DO FIRST' ? 'stamp-dofirst' : (ch.priority === 'SUMMARY' ? 'stamp-summary' : 'stamp-core');
+      const dotsHtml = ch.steps.map(s => `<span class="p-dot ${s ? 'filled' : ''}"></span>`).join('');
+      const earnedXp = ch.steps.filter(Boolean).length * 20 + (ch.done ? 100 : 0);
+
+      return `
+        <div class="check-row ${ch.done ? 'done' : ''}">
+          <input type="checkbox" class="tactile-box" ${ch.done ? 'checked' : ''} onchange="toggleChapter('${ch.id}')" />
+          <div class="row-body" onclick="openChapterSheet('${ch.id}')">
+            <div class="row-title">${ch.name}</div>
+            <div class="row-meta">
+              <span class="stamp stamp-neutral">${ch.sub}${showWeek ? ' · WK ' + ch.wk : ''}</span>
+              <span class="stamp ${pClass}">${ch.priority}</span>
+              <span class="stamp stamp-overlap">${ch.overlap}</span>
+              <span class="stamp stamp-xp">${earnedXp}/200 XP</span>
+            </div>
+          </div>
+          <button class="dot-meter-btn" onclick="openChapterSheet('${ch.id}')" title="5-Step Chapter Protocol">
+            ${dotsHtml}
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleChapter(id) {
+      const ch = state.chapters.find(c => c.id === id);
+      if (!ch) return;
+      const wasDone = ch.done;
+      ch.done = !wasDone;
+      if (ch.done) {
+        ch.steps = [true, true, true, true, true];
+        showXpToast('+200 XP · Chapter Mastered!');
+      } else {
+        ch.steps = [false, false, false, false, false];
+      }
+      saveState();
+      renderSyllabus();
+    }
+
+    function renderWeeksView() {
+      document.getElementById('week-pills-rail').innerHTML = Array.from({ length: 12 }, (_, i) => i + 1).map(w => `
+        <button class="chip ${state.selectedWeek === w ? 'active' : ''}" onclick="selectWeek(${w})">Week ${w}</button>
+      `).join('');
+
+      const w = state.selectedWeek;
+      const card = document.getElementById('week-detail-card');
+
+      if (w <= 8) {
+        const list = state.chapters.filter(c => c.wk === w);
+        const done = list.filter(c => c.done).length;
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <div class="kicker">WEEK ${w} · ${WEEK_RANGES[w]}</div>
+              <div class="card-title">${w === 8 ? 'Jan 10 Cutoff & Class 11 CET Patch' : '2 Chapters Per Subject Sprint'}</div>
+            </div>
+            <span class="stamp stamp-core">${done}/${list.length} DONE</span>
+          </div>
+          ${list.map(ch => renderChapterCard(ch, false)).join('')}
+        `;
+      } else {
+        const p2 = state.phase2[w];
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <div class="kicker">WEEK ${w} · ${p2.dates}</div>
+              <div class="card-title">${p2.title}</div>
+            </div>
+            <span class="stamp stamp-xp">+50 XP / TASK</span>
+          </div>
+          ${p2.tasks.map((t, i) => `
+            <div class="check-row ${t.done ? 'done' : ''}">
+              <input type="checkbox" class="tactile-box" ${t.done ? 'checked' : ''} onchange="togglePhase2(${w}, ${i})" />
+              <div class="row-body" onclick="togglePhase2(${w}, ${i})">
+                <div class="row-title">${t.label}</div>
+              </div>
+            </div>
+          `).join('')}
+        `;
+      }
+    }
+
+    function selectWeek(w) {
+      state.selectedWeek = w;
+      renderWeeksView();
+      saveState();
+    }
+
+    function togglePhase2(w, idx) {
+      const next = !state.phase2[w].tasks[idx].done;
+      state.phase2[w].tasks[idx].done = next;
+      saveState();
+      renderWeeksView();
+      if (next) showXpToast('+50 XP · Board Paper / Mock Complete!');
+    }
+
+    const TRIAGE_FILTERS = ['ALL', 'DO FIRST', 'CORE', 'SUMMARY', 'TRIPLE OVERLAP', 'BOARD + CET', 'CLASS 11 PATCH'];
+
+    function renderTriageView() {
+      document.getElementById('triage-filter-rail').innerHTML = TRIAGE_FILTERS.map(tag => `
+        <button class="chip ${state.triageFilter === tag ? 'active' : ''}" onclick="setTriageFilter('${tag}')">${tag}</button>
+      `).join('');
+
+      const list = state.chapters.filter(c => {
+        if (state.triageFilter === 'ALL') return true;
+        return c.priority === state.triageFilter || c.overlap === state.triageFilter;
+      });
+
+      document.getElementById('triage-list-card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title">${state.triageFilter} (${list.length})</div>
+          <span class="kicker">TAP FOR 5-STEP PROTOCOL</span>
+        </div>
+        ${list.map(ch => renderChapterCard(ch, true)).join('')}
+      `;
+    }
+
+    function setTriageFilter(tag) {
+      state.triageFilter = tag;
+      renderTriageView();
+      saveState();
+    }
+
+    // ========================================================================
+    // 8. 5-STEP PER-CHAPTER PROTOCOL SHEET (+20 XP / STEP, +100 XP BONUS)
+    // ========================================================================
+    let activeSheetChapterId = null;
+
+    function openChapterSheet(id) {
+      const ch = state.chapters.find(c => c.id === id);
+      if (!ch) return;
+      activeSheetChapterId = id;
+      document.getElementById('sheet-ch-meta').textContent = `WEEK ${ch.wk} · ${ch.sub.toUpperCase()} · ${ch.priority}`;
+      document.getElementById('sheet-ch-title').textContent = ch.name;
+
+      document.getElementById('sheet-steps-list').innerHTML = PROTOCOL_STEPS.map((st, idx) => `
+        <div class="check-row ${ch.steps[idx] ? 'done' : ''}">
+          <input type="checkbox" class="tactile-box" ${ch.steps[idx] ? 'checked' : ''} onchange="toggleSheetStep('${ch.id}', ${idx})" />
+          <div class="row-body" onclick="toggleSheetStep('${ch.id}', ${idx})">
+            <div class="row-title">${st}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const ruleBox = document.getElementById('sheet-ch-rule');
+      if (ch.overlap === 'TRIPLE OVERLAP') {
+        ruleBox.innerHTML = `<div class="alert-kicker">TRIPLE OVERLAP (BOARD + CET + JEE)</div><div class="alert-copy">Study first. Solve 10 JEE PYQs after board repeaters, capped at 30 min/day max.</div>`;
+      } else if (ch.priority === 'SUMMARY') {
+        ruleBox.innerHTML = `<div class="alert-kicker">SUMMARY-ONLY CHAPTER</div><div class="alert-copy">Stick strictly to board-repeated Q&As from the last 5–8 years (2 days max).</div>`;
+      } else if (ch.overlap === 'CLASS 11 PATCH') {
+        ruleBox.innerHTML = `<div class="alert-kicker">CLASS 11 CET PATCH</div><div class="alert-copy">Use Allen modules for Sets/Relations, Straight Line, and Circle in Week 8.</div>`;
+      } else {
+        ruleBox.innerHTML = `<div class="alert-kicker">BOARD + CET ONLY (ZERO JEE TIME)</div><div class="alert-copy">Use Balbharati textbook wording for theory; memorize 3–4 problem types for numericals/Maths.</div>`;
+      }
+
+      document.getElementById('chapter-sheet').classList.remove('hidden');
+    }
+
+    function toggleSheetStep(id, idx) {
+      const ch = state.chapters.find(c => c.id === id);
+      if (!ch) return;
+      const wasDone = ch.done;
+      const stepChecked = !ch.steps[idx];
+      ch.steps[idx] = stepChecked;
+      ch.done = ch.steps.every(Boolean);
+
+      saveState();
+      openChapterSheet(id);
+      renderSyllabus();
+
+      if (ch.done && !wasDone) {
+        showXpToast('+120 XP · Step + Chapter Mastery Bonus!');
+      } else if (stepChecked) {
+        showXpToast('+20 XP · Protocol Step Logged!');
+      }
+    }
+
+    function closeChapterSheet() {
+      document.getElementById('chapter-sheet').classList.add('hidden');
+      activeSheetChapterId = null;
+    }
+
+    function logErrorFromSheet() {
+      const ch = state.chapters.find(c => c.id === activeSheetChapterId);
+      closeChapterSheet();
+      switchTab('errors');
+      if (ch) {
+        selectErrSub(ch.sub);
+        document.getElementById('err-chap').value = ch.name;
+        document.getElementById('err-text').focus();
+      }
+    }
+
+    // ========================================================================
+    // 9. POMODORO SPRINT TIMER (+50 XP ON COMPLETION)
+    // ========================================================================
+    let timerTotal = 25 * 60;
+    let timerLeft = 25 * 60;
+    let timerHandle = null;
+    let isRunning = false;
+
+    function buildDialTicks() {
+      const g = document.getElementById('dial-ticks');
+      let out = '';
+      for (let i = 0; i < 60; i++) {
+        const angle = i * 6;
+        const isMajor = i % 5 === 0;
+        out += `<line x1="110" y1="${isMajor ? 10 : 13}" x2="110" y2="18" stroke="var(--ink-secondary)" stroke-width="${isMajor ? 1.5 : 0.8}" transform="rotate(${angle} 110 110)" />`;
+      }
+      g.innerHTML = out;
+    }
+
+    function renderTimer() {
+      const m = Math.floor(timerLeft / 60).toString().padStart(2, '0');
+      const s = (timerLeft % 60).toString().padStart(2, '0');
+      document.getElementById('timer-readout').textContent = `${m}:${s}`;
+      document.getElementById('timer-sub-readout').textContent = isRunning ? 'SPRINT IN PROGRESS' : `READY · ${state.sprintsCompleted} SPRINTS`;
+      document.getElementById('btn-timer-toggle').textContent = isRunning ? '❚❚ Pause' : '▶ Start Sprint';
+
+      const circ = 2 * Math.PI * 84;
+      const offset = circ * (1 - (timerLeft / timerTotal));
+      document.getElementById('timer-arc').style.strokeDashoffset = offset;
+    }
+
+    function toggleTimer() {
+      if (isRunning) {
+        clearInterval(timerHandle);
+        isRunning = false;
+        renderTimer();
+        return;
+      }
+      isRunning = true;
+      renderTimer();
+      timerHandle = setInterval(() => {
+        if (timerLeft > 0) {
+          timerLeft--;
+          renderTimer();
+        } else {
+          clearInterval(timerHandle);
+          isRunning = false;
+          state.sprintsCompleted++;
+          saveState();
+          renderTimer();
+          showXpToast('+50 XP · Sprint Complete!');
+        }
+      }, 1000);
+    }
+
+    function logCompletedSprintManual() {
+      state.sprintsCompleted++;
+      saveState();
+      renderTimer();
+      showXpToast('+50 XP · Offline Sprint Logged!');
+    }
+
+    function resetTimer() {
+      clearInterval(timerHandle);
+      isRunning = false;
+      timerLeft = timerTotal;
+      renderTimer();
+    }
+
+    function selectPreset(mins, kicker, label) {
+      clearInterval(timerHandle);
+      isRunning = false;
+      timerTotal = mins * 60;
+      timerLeft = mins * 60;
+      document.getElementById('timer-kicker').textContent = kicker;
+      document.getElementById('timer-label').textContent = label;
+      document.getElementById('timer-preset-tag').textContent = `${mins} MIN · +50 XP`;
+      renderTimer();
+    }
+
+    function launchTimerFromBlock(mins, label) {
+      selectPreset(mins, `ACTIVE SPRINT · ${label}`, `${mins}-Minute Focused Block`);
+      switchTab('timer');
+    }
+
+    // ========================================================================
+    // 10. ERROR LOG TAB (+35 XP PER MISTAKE LOGGED)
+    // ========================================================================
+    function selectErrSub(sub) {
+      state.selectedErrSub = sub;
+      document.querySelectorAll('.sub-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-sub') === sub);
+      });
+    }
+
+    function addErrorEntry(e) {
+      e.preventDefault();
+      const chap = document.getElementById('err-chap').value.trim();
+      const text = document.getElementById('err-text').value.trim();
+      if (!chap || !text) return;
+
+      state.errors.unshift({
+        id: 'err-' + Date.now(),
+        sub: state.selectedErrSub,
+        chap,
+        redone: false,
+        text
+      });
+
+      document.getElementById('err-chap').value = '';
+      document.getElementById('err-text').value = '';
+      saveState();
+      renderErrorList();
+      showXpToast('+35 XP · Mistake Logged!');
+    }
+
+    function toggleErrorRedone(id) {
+      const item = state.errors.find(x => x.id === id);
+      if (!item) return;
+      item.redone = !item.redone;
+      saveState();
+      renderErrorList();
+    }
+
+    function deleteErrorEntry(id) {
+      state.errors = state.errors.filter(x => x.id !== id);
+      saveState();
+      renderErrorList();
+      showXpToast('Error card removed');
+    }
+
+    function renderErrorList() {
+      const pending = state.errors.filter(x => !x.redone).length;
+      document.getElementById('error-count-stamp').textContent = `${state.errors.length} LOGGED`;
+      document.getElementById('redo-counter-label').textContent = `${pending} TO REDO`;
+
+      const box = document.getElementById('error-list-container');
+      if (state.errors.length === 0) {
+        box.innerHTML = `
+          <div style="padding: 18px 12px; text-align: center; border-radius: 12px; background-color: var(--surface-tonal); border: 1px dashed var(--hairline-strong);">
+            <div style="font-size: 13px; font-weight: 800; margin-bottom: 3px;">Blank Error Notebook (0 Entries)</div>
+            <div style="font-size: 12px; color: var(--ink-secondary);">Log your first 3-line mistake card above to earn +35 XP.</div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = state.errors.map(item => `
+        <div class="error-entry" style="opacity: ${item.redone ? '0.6' : '1'};">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              <span class="stamp stamp-core">${item.sub}</span>
+              <strong style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.chap}</strong>
+            </div>
+            <div style="display: flex; gap: 4px; flex-shrink: 0;">
+              <button class="row-action-btn" onclick="toggleErrorRedone('${item.id}')">${item.redone ? 'Redone ✓' : 'Redo Wk 11'}</button>
+              <button class="row-action-btn" onclick="deleteErrorEntry('${item.id}')" aria-label="Delete">×</button>
+            </div>
+          </div>
+          <pre class="error-pre">${item.text}</pre>
+        </div>
+      `).join('');
+    }
+
+    // ========================================================================
+    // 11. REWARD COUNTER & VAULT (PIZZA, MOVIES, FAST FOOD & CHIPS)
+    // ========================================================================
+    function renderRewardsView() {
+      const stats = computeXpStats();
+
+      document.getElementById('rew-spendable-xp').textContent = stats.spendableXp.toLocaleString();
+      document.getElementById('rew-unclaimed-tokens').textContent = stats.unclaimedCount;
+      document.getElementById('rew-claimed-total').textContent = stats.totalTreatsEarned;
+      document.getElementById('shop-xp-tag').textContent = `${stats.spendableXp.toLocaleString()} XP AVAIL`;
+      document.getElementById('milestone-progress-tag').textContent = `${stats.unlockedCount} / ${MILESTONES.length}`;
+      document.getElementById('receipt-count-tag').textContent = `${state.receipts.length} RECEIPTS`;
+
+      // XP Treat Redemption Shop
+      document.getElementById('treat-shop-grid').innerHTML = TREAT_SHOP.map(t => {
+        const canAfford = stats.spendableXp >= t.cost;
+        return `
+          <div class="treat-card">
+            <div>
+              <div class="treat-icon-wrap" style="background-color: ${t.bg}; color: ${t.fg};">
+                ${TREAT_SVGS[t.key]}
+              </div>
+              <div class="treat-title">${t.name}</div>
+              <div class="treat-desc">${t.desc}</div>
+            </div>
+            <button class="btn-redeem" ${canAfford ? '' : 'disabled'} onclick="redeemShopTreat('${t.id}')">
+              ${canAfford ? `REDEEM · ${t.cost} XP` : `NEED ${t.cost} XP`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Achievement Milestones
+      document.getElementById('milestone-list-container').innerHTML = MILESTONES.map(m => {
+        const unlocked = stats.lifetimeXp >= m.xp;
+        const claimed = !!state.claimedMilestones[m.id];
+        return `
+          <div class="milestone-row ${unlocked ? 'unlocked' : ''}">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <div class="treat-icon-wrap" style="width: 38px; height: 38px; flex-shrink: 0; background-color: var(--surface-card); color: var(--ink-primary);">
+                ${TREAT_SVGS[m.key]}
+              </div>
+              <div style="min-width: 0;">
+                <div style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.title}</div>
+                <div class="mono" style="font-size: 10.5px; color: var(--ink-secondary);">${m.xp.toLocaleString()} XP · ${m.sub}</div>
+              </div>
+            </div>
+            ${claimed
+              ? `<span class="stamp stamp-core">CLAIMED ✓</span>`
+              : unlocked
+                ? `<button class="btn-primary" style="height: 34px; padding: 0 12px; font-size: 11px;" onclick="claimMilestone('${m.id}')">CLAIM FREE</button>`
+                : `<span class="stamp stamp-neutral">LOCKED</span>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      // Claimed Receipt History
+      const receiptBox = document.getElementById('reward-receipt-list');
+      if (state.receipts.length === 0) {
+        receiptBox.innerHTML = `
+          <div style="padding: 16px 12px; text-align: center; border-radius: 12px; background-color: var(--surface-tonal); border: 1px dashed var(--hairline-strong);">
+            <div style="font-size: 13px; font-weight: 800;">0 Treats Claimed Yet</div>
+            <div style="font-size: 11.5px; color: var(--ink-secondary); margin-top: 2px;">Complete study blocks &amp; chapters to unlock your first Chips, Fast Food, Movie, or Pizza reward!</div>
+          </div>
+        `;
+      } else {
+        receiptBox.innerHTML = state.receipts.map(r => `
+          <div class="check-row" style="align-items: center;">
+            <div class="treat-icon-wrap" style="width: 36px; height: 36px; flex-shrink: 0; background-color: var(--surface-card);">
+              ${TREAT_SVGS[r.key] || TREAT_SVGS.pizza}
+            </div>
+            <div class="row-body">
+              <div class="row-title">${r.title}</div>
+              <div class="row-meta">
+                <span class="stamp stamp-core">${r.source}</span>
+                <span class="stamp stamp-neutral">${r.date}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function redeemShopTreat(treatId) {
+      const stats = computeXpStats();
+      const treat = TREAT_SHOP.find(t => t.id === treatId);
+      if (!treat || stats.spendableXp < treat.cost) return;
+
+      state.spentXp = (state.spentXp || 0) + treat.cost;
+      state.receipts.unshift({
+        id: 'rec-' + Date.now(),
+        key: treat.key,
+        title: treat.name,
+        source: `-${treat.cost} XP SHOP`,
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+      });
+
+      saveState();
+      renderRewardsView();
+      showXpToast(`CLAIMED: ${treat.name}!`);
+    }
+
+    function claimMilestone(msId) {
+      const stats = computeXpStats();
+      const ms = MILESTONES.find(m => m.id === msId);
+      if (!ms || stats.lifetimeXp < ms.xp || state.claimedMilestones[msId]) return;
+
+      state.claimedMilestones[msId] = true;
+      state.receipts.unshift({
+        id: 'rec-' + Date.now(),
+        key: ms.key,
+        title: ms.title,
+        source: `${ms.xp} XP MILESTONE`,
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+      });
+
+      saveState();
+      renderRewardsView();
+      showXpToast(`UNLOCKED: ${ms.title}!`);
+    }
+
+    // ========================================================================
+    // 12. PWA MANIFEST, SERVICE WORKER, BACKUP & FULL 0% RESET
+    // ========================================================================
+    function initPwa() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 192; c.height = 192;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#09111E';
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(96, 96, 70, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 46px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('12W', 96, 98);
+        const iconUrl = c.toDataURL('image/png');
+
+        document.getElementById('apple-touch-icon-link').href = iconUrl;
+        const manifest = {
+          name: 'HSC · CET · JEE Gamified Desk',
+          short_name: '12W Desk',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#F4F0E8',
+          theme_color: '#09111E',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }]
+        };
+        document.getElementById('pwa-manifest-link').href = URL.createObjectURL(
+          new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
+        );
+
+        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+          const sw = `
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', e => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(caches.open('12w-gamified-v1').then(cache =>
+                cache.match(e.request).then(res => res || fetch(e.request).then(net => {
+                  if (net && net.status === 200) cache.put(e.request, net.clone());
+                  return net;
+                }).catch(() => res))
+              ));
+            });
+          `;
+          navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: 'application/javascript' }))).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    async function openBackupSheet(focusReset = false) {
+      cancelResetConfirm();
+      document.getElementById('backup-sheet').classList.remove('hidden');
+      const statusEl = document.getElementById('storage-persist-status');
+      if (navigator.storage && navigator.storage.persist) {
+        const persisted = await navigator.storage.persisted() || await navigator.storage.persist();
+        statusEl.textContent = persisted
+          ? 'Storage Protected (Persistent Mode Active)'
+          : 'Local Storage Active (Install PWA to Lock Data)';
+      } else {
+        statusEl.textContent = 'Browser LocalStorage Active';
+      }
+      if (focusReset) armResetConfirm();
+    }
+
+    function closeBackupSheet() {
+      document.getElementById('backup-sheet').classList.add('hidden');
+    }
+
+    function armResetConfirm() {
+      document.getElementById('btn-reset-arm').classList.add('hidden');
+      document.getElementById('reset-confirm-row').classList.remove('hidden');
+    }
+
+    function cancelResetConfirm() {
+      document.getElementById('btn-reset-arm').classList.remove('hidden');
+      document.getElementById('reset-confirm-row').classList.add('hidden');
+    }
+
+    function executeFullReset() {
+      const currentTheme = state.theme;
+      localStorage.removeItem(STORAGE_KEY);
+      state = buildFreshZeroState();
+      state.theme = currentTheme;
+      resetTimer();
+      saveState();
+      applyTheme();
+      renderDailyProtocol();
+      renderSyllabus();
+      renderErrorList();
+      renderRewardsView();
+      closeBackupSheet();
+      showXpToast('Reset Complete: 0.0% & 0 XP');
+    }
+
+    function exportBackupJson() {
+      const payload = { app: 'HSC_M3_GAMIFIED_HUD', exportedAt: new Date().toISOString(), state };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hsc-gamified-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showXpToast('Exported JSON backup');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const next = parsed.state && parsed.state.chapters ? parsed.state : parsed;
+          if (!Array.isArray(next.chapters)) {
+            showXpToast('Invalid backup file');
+            return;
+          }
+          state = { ...buildFreshZeroState(), ...next };
+          saveState();
+          applyTheme();
+          renderDailyProtocol();
+          renderSyllabus();
+          renderErrorList();
+          renderRewardsView();
+          closeBackupSheet();
+          showXpToast('Backup restored!');
+        } catch (err) {
+          showXpToast('Could not read JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ========================================================================
+    // 13. BOOTSTRAP
+    // ========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initPwa();
+      updateCountdowns();
+      applyTheme();
+      buildDialTicks();
+      renderTimer();
+      renderDailyProtocol();
+      renderSyllabus();
+      renderErrorList();
+      renderRewardsView();
+      syncAllTelemetry();
+      selectErrSub(state.selectedErrSub || 'Physics');
+      switchTab(state.tab || 'today');
+    });
+  </script>
+</body>
+</html>
